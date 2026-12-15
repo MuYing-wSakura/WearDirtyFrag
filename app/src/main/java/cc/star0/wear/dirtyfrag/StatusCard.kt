@@ -42,8 +42,6 @@ import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.Card
-import androidx.wear.compose.material3.CardDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SurfaceTransformation
@@ -135,21 +133,13 @@ fun StatusCard(
         )
     }
     val statusLabel: @Composable () -> Unit = {
-        Text(
-            text = statusTitle(state),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-    val secondaryLabel: @Composable () -> Unit = {
-        Text(
-            text = if (state.runEnabled) {
-                "${statusSubtitle(state)}\n${stringResource(R.string.run_hold_hint)}"
-            } else {
-                statusSubtitle(state)
-            },
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
+        HomeStatusLabel(
+            title = statusTitle(state),
+            subtitle = if (state.runEnabled) stringResource(R.string.run_hold_hint) else statusSubtitle(state),
+            tag = if (state.runEnabled && state.kernelSupported) stringResource(R.string.status_matched) else null,
+            color = statusContent,
+            secondaryStyle = if (!red && !state.rootAuthorizationPending && !state.hookedNoRoot)
+                MaterialTheme.typography.bodyExtraSmall else MaterialTheme.typography.labelSmall,
         )
     }
     if (actionable) {
@@ -173,16 +163,12 @@ fun StatusCard(
             modifier = statusModifier,
             icon = { statusIcon() },
             label = { statusLabel() },
-            secondaryLabel = { secondaryLabel() },
         )
     }
     if (!actionable) {
-        Card(
+        HomeChipSurface(
             containerPainter = statusPainter,
-            colors = CardDefaults.cardWithContainerPainterColors(
-                contentColor = statusContent,
-            ),
-            contentPadding = ButtonDefaults.ContentPadding,
+            contentColor = statusContent,
             transformation = transformation,
             modifier = statusModifier.then(
                 if (state.runEnabled) {
@@ -209,7 +195,6 @@ fun StatusCard(
                 statusIcon()
                 Column(Modifier.weight(1f)) {
                     statusLabel()
-                    secondaryLabel()
                 }
             }
         }
@@ -249,8 +234,8 @@ private fun statusTitle(state: UiState): String = when {
     !state.hasPackageVisibility || state.suManagerPkg == null ->
         stringResource(R.string.status_permission_action)
     state.rooted -> stringResource(R.string.rooted)
-    state.rootAuthorizationPending -> stringResource(R.string.status_root_check_manager)
-    state.hookedNoRoot -> stringResource(R.string.progress_reboot)
+    state.rootAuthorizationPending -> stringResource(R.string.status_waiting)
+    state.hookedNoRoot -> stringResource(R.string.status_waiting)
     state.failed -> stringResource(R.string.progress_failure)
     state.running -> stringResource(R.string.running)
     !state.kernelKmiSupported -> stringResource(R.string.status_kernel_incompatible_title)
@@ -269,9 +254,9 @@ private fun statusSubtitle(state: UiState): String = when {
         stringResource(R.string.permission_read_app_list),
     )
     state.suManagerPkg == null -> stringResource(R.string.status_manager_missing)
-    state.rootAuthorizationPending -> stringResource(R.string.status_root_check_manager_sub)
+    state.rootAuthorizationPending -> ""
     state.rooted -> stringResource(R.string.status_rooted_manager)
-    state.hookedNoRoot -> stringResource(R.string.status_reboot_reason)
+    state.hookedNoRoot -> ""
     !state.kernelKmiSupported -> stringResource(R.string.status_kernel_incompatible_sub)
     state.kernelSupported -> stringResource(R.string.status_supported_sub)
     else -> stringResource(R.string.status_unsupported_sub)

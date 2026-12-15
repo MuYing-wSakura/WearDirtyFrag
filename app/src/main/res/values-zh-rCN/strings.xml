@@ -107,4 +107,20 @@
     <string name="run_step_phase_cleanup">清理</string>
     <string name="run_hold_hint">长按开始</string>
     <string name="run_confirmation">确认立即开始提权？</string>
+
+    <string name="home_page">首页</string>
+    <string name="settings_page">设置</string>
+    <string name="device_info">设备信息</string>
+    <string name="device_model">设备型号</string>
+    <string name="device_kernel">内核版本</string>
+    <string name="device_android">Android 版本</string>
+    <string name="notice_reboot">需要重启</string>
+    <string name="notice_manager">管理器授权提示</string>
+    <string name="notice_view">点按查看</string>
+    <string name="notice_risk_title">风险提示</string>
+    <string name="notice_risk_body">设备可能无法启动，数据可能丢失。作者不对设备损坏负责。</string>
+    <string name="notice_close">知道了</string>
+    <string name="status_waiting">等待确认</string>
+    <string name="status_matched">已匹配</string>
+    <string name="notice_manager_detail_title">授权说明</string>
 </resources>

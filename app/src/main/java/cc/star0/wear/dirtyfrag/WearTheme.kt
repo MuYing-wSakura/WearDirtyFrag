@@ -4,8 +4,8 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.ButtonDefaults
@@ -13,40 +13,59 @@ import androidx.wear.compose.material3.CardDefaults
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.MotionScheme
-import androidx.wear.compose.material3.dynamicColorScheme
+import com.materialkolor.dynamiccolor.ColorSpec
+import com.materialkolor.hct.Hct
+import com.materialkolor.palettes.TonalPalette
+import com.materialkolor.scheme.DynamicScheme
+import com.materialkolor.scheme.SchemeTonalSpot
 
-// Blue accent from BakaSU's wear_theme_swatches, on black with tinted surface roles.
-private val DirtyFragColors = ColorScheme(
-    primary = Color(0xFF9FCAFF),
-    primaryDim = Color(0xFF80B6F2),
-    onPrimary = Color(0xFF003258),
-    primaryContainer = Color(0xFF00497D),
-    onPrimaryContainer = Color(0xFFD1E4FF),
-    secondary = Color(0xFFBBC7DB),
-    secondaryDim = Color(0xFFA0ADC0),
-    onSecondary = Color(0xFF253141),
-    secondaryContainer = Color(0xFF3B4858),
-    onSecondaryContainer = Color(0xFFD7E3F8),
-    tertiary = Color(0xFFB8D3B0),
-    tertiaryDim = Color(0xFF9EB996),
-    onTertiary = Color(0xFF253622),
-    tertiaryContainer = Color(0xFF3B4D37),
-    onTertiaryContainer = Color(0xFFD4EFCC),
-    surfaceContainerLow = Color(0xFF17212D),
-    surfaceContainer = Color(0xFF202C3A),
-    surfaceContainerHigh = Color(0xFF374253),
-    onSurface = Color(0xFFE1E2E8),
-    onSurfaceVariant = Color(0xFFC2C7D0),
-    outline = Color(0xFF8C919A),
-    outlineVariant = Color(0xFF424750),
-    background = Color.Black,
-    onBackground = Color(0xFFE1E2E8),
-    error = Color(0xFFFFB4AB),
-    errorDim = Color(0xFFFF897D),
-    errorContainer = Color(0xFF93000A),
-    onError = Color(0xFF690005),
-    onErrorContainer = Color(0xFFFFDAD6),
-)
+private fun dirtyFragColors(seed: Int): ColorScheme {
+    val scheme = SchemeTonalSpot(
+        Hct.fromInt(seed),
+        true,
+        0.0,
+        ColorSpec.SpecVersion.SPEC_2021,
+        DynamicScheme.Platform.WATCH,
+    )
+    val surface = Hct.fromInt(scheme.surfaceContainer)
+    val seedChroma = (scheme.sourceColorHct.chroma / 3).coerceAtMost(24.0)
+    val surfaces = TonalPalette.fromHueAndChroma(
+        surface.hue,
+        maxOf(surface.chroma, seedChroma),
+    )
+    // SPEC_2021 uses fixed/dim/onFixed pairs for Watch accent roles.
+    return ColorScheme(
+        primary = Color(scheme.primaryFixed),
+        primaryDim = Color(scheme.primaryFixedDim),
+        onPrimary = Color(scheme.onPrimaryFixed),
+        primaryContainer = Color(scheme.primaryContainer),
+        onPrimaryContainer = Color(scheme.onPrimaryContainer),
+        secondary = Color(scheme.secondaryFixed),
+        secondaryDim = Color(scheme.secondaryFixedDim),
+        onSecondary = Color(scheme.onSecondaryFixed),
+        secondaryContainer = Color(scheme.secondaryContainer),
+        onSecondaryContainer = Color(scheme.onSecondaryContainer),
+        tertiary = Color(scheme.tertiaryFixed),
+        tertiaryDim = Color(scheme.tertiaryFixedDim),
+        onTertiary = Color(scheme.onTertiaryFixed),
+        tertiaryContainer = Color(scheme.tertiaryContainer),
+        onTertiaryContainer = Color(scheme.onTertiaryContainer),
+        surfaceContainerLow = Color(surfaces.tone(15)),
+        surfaceContainer = Color(surfaces.tone(20)),
+        surfaceContainerHigh = Color(surfaces.tone(30)),
+        onSurface = Color(scheme.onSurface),
+        onSurfaceVariant = Color(scheme.onSurfaceVariant),
+        outline = Color(scheme.outline),
+        outlineVariant = Color(scheme.outlineVariant),
+        background = Color.Black,
+        onBackground = Color(scheme.onBackground),
+        error = Color(scheme.error),
+        errorDim = Color(Hct.fromInt(scheme.errorContainer).withTone(68.0).toInt()),
+        errorContainer = Color(scheme.errorContainer),
+        onError = Color(scheme.onError),
+        onErrorContainer = Color(scheme.onErrorContainer),
+    )
+}
 
 internal object WearLayout {
     val itemSpacing = 4.dp
@@ -57,11 +76,8 @@ internal object WearLayout {
 
 @Composable
 fun WearDirtyFragTheme(content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    // Re-read system colors when Android updates the resource configuration.
-    val colorScheme = remember(context, LocalConfiguration.current) {
-        dynamicColorScheme(context)?.copy(background = Color.Black) ?: DirtyFragColors
-    }
+    val seed = colorResource(android.R.color.system_accent1_500).toArgb()
+    val colorScheme = remember(seed) { dirtyFragColors(seed) }
     MaterialTheme(
         colorScheme = colorScheme,
         motionScheme = MotionScheme.expressive(),

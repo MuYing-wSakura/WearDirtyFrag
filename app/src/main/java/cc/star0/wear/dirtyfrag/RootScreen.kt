@@ -1,10 +1,23 @@
 package cc.star0.wear.dirtyfrag
 
+import android.os.Build
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.foundation.pager.HorizontalPager
+import androidx.wear.compose.foundation.pager.rememberPagerState
+import androidx.wear.compose.material3.HorizontalPagerScaffold
+import androidx.wear.compose.material3.HorizontalPageIndicator
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.DeveloperBoard
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeveloperMode
 import androidx.compose.material.icons.filled.Info
@@ -13,6 +26,7 @@ import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -21,7 +35,6 @@ import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.Icon
-import androidx.wear.compose.material3.ListSubHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.SwitchButton
@@ -41,41 +54,111 @@ fun RootScreen(
     onModulesChange: (Boolean) -> Unit,
     onOpenAbout: () -> Unit,
 ) {
-    WearScreenList(
-        title = stringResource(R.string.app_name),
-        backToTop = true,
-    ) { transformationSpec ->
-        item {
-            StatusCard(
-                state = state,
-                onRunConfirmed = onRunConfirmed,
-                onOpenManager = onOpenManager,
-                onPickSuManager = onPickSuManager,
-                onRequestPackageVisibility = onRequestPackageVisibility,
-                transformation = SurfaceTransformation(transformationSpec),
-                modifier = listItem(transformationSpec, minListPadding = true),
-            )
-        }
-        if (
-            state.hasPackageVisibility &&
-            state.suManagerPkg != null &&
-            !state.rooted &&
-            (state.rootAuthorizationPending || state.hookedNoRoot)
-        ) {
-            item {
-                Column(
-                    modifier = Modifier
-                        .then(listTextItem(transformationSpec))
-                        .padding(horizontal = WearLayout.sectionPadding),
-                ) {
-                    Text(
-                        text = stringResource(R.string.root_manager_authorization_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+    val pager = rememberPagerState(pageCount = { 2 })
+    val homeListState = rememberTransformingLazyColumnState()
+    val settingsListState = rememberTransformingLazyColumnState()
+    val model = remember { Build.MODEL }
+    val kernel = remember { System.getProperty("os.version").orEmpty().substringBefore('-') }
+    val androidVersion = remember { Build.VERSION.RELEASE }
+    HorizontalPagerScaffold(
+        pagerState = pager,
+        pageIndicator = { HorizontalPageIndicator(pager) },
+    ) {
+        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), key = { it }) { page ->
+            if (page == 0) {
+                WearScreenList(
+                    title = stringResource(R.string.home_page),
+                    listState = homeListState,
+                    modifier = Modifier.padding(bottom = 20.dp).clipToBounds(),
+                ) { transformationSpec ->
+                    item {
+                        HomeNoticeBar(
+                            title = stringResource(R.string.notice_risk_title),
+                            detail = stringResource(R.string.notice_risk_body),
+                            additionalDetail = "",
+                            transformation = SurfaceTransformation(transformationSpec),
+                            modifier = listItem(transformationSpec, minListPadding = true),
+                        )
+                    }
+                    if (
+                        state.hasPackageVisibility && state.suManagerPkg != null && !state.rooted &&
+                        (state.rootAuthorizationPending || state.hookedNoRoot)
+                    ) {
+                        item {
+                            HomeNoticeBar(
+                                title = stringResource(
+                                    if (state.rootAuthorizationPending) R.string.notice_manager else R.string.notice_reboot,
+                                ),
+                                detail = stringResource(
+                                    if (state.rootAuthorizationPending) R.string.status_root_check_manager_sub else R.string.status_reboot_reason,
+                                ),
+                                additionalDetail = stringResource(R.string.root_manager_authorization_hint),
+                                dialogTitle = stringResource(
+                                    if (state.rootAuthorizationPending) R.string.notice_manager_detail_title else R.string.notice_reboot,
+                                ),
+                                transformation = SurfaceTransformation(transformationSpec),
+                                modifier = listItem(transformationSpec, minListPadding = true),
+                            )
+                        }
+                    }
+                    item {
+                        StatusCard(
+                            state = state,
+                            onRunConfirmed = onRunConfirmed,
+                            onOpenManager = onOpenManager,
+                            onPickSuManager = onPickSuManager,
+                            onRequestPackageVisibility = onRequestPackageVisibility,
+                            transformation = SurfaceTransformation(transformationSpec),
+                            modifier = listItem(transformationSpec, minListPadding = true),
+                        )
+                    }
+                    item {
+                        HomeSectionHeader(
+                            title = stringResource(R.string.device_info),
+                            modifier = listItem(transformationSpec),
+                            transformation = SurfaceTransformation(transformationSpec),
+                        )
+                    }
+                    item {
+                        HomeDeviceRow(stringResource(R.string.device_model), model,
+                            SurfaceTransformation(transformationSpec), listItem(transformationSpec, true))
+                    }
+                    item {
+                        HomeDeviceRow(stringResource(R.string.device_kernel), kernel,
+                            SurfaceTransformation(transformationSpec), listItem(transformationSpec, true), Icons.Rounded.DeveloperBoard)
+                    }
+                    item {
+                        HomeDeviceRow(stringResource(R.string.device_android), androidVersion,
+                            SurfaceTransformation(transformationSpec), listItem(transformationSpec, true), Icons.Rounded.Android)
+                    }
                 }
             }
+            if (page == 1) {
+                RootSettingsPage(state, settingsListState, onPickSuManager, onOpenLog,
+                    onExpertModeChange, onAutorunChange, onAutoRebootChange, onModulesChange, onOpenAbout)
+            }
         }
+    }
+}
+
+@Composable
+private fun RootSettingsPage(
+    state: UiState,
+    settingsListState: TransformingLazyColumnState,
+    onPickSuManager: () -> Unit,
+    onOpenLog: () -> Unit,
+    onExpertModeChange: (Boolean) -> Unit,
+    onAutorunChange: (Boolean) -> Unit,
+    onAutoRebootChange: (Boolean) -> Unit,
+    onModulesChange: (Boolean) -> Unit,
+    onOpenAbout: () -> Unit,
+) {
+    WearScreenList(
+        title = stringResource(R.string.settings_page),
+        listState = settingsListState,
+        modifier = Modifier.padding(bottom = 20.dp).clipToBounds(),
+        backToTop = true,
+    ) { transformationSpec ->
         item {
             Button(
                 colors = ButtonDefaults.filledVariantButtonColors(),
@@ -104,6 +187,7 @@ fun RootScreen(
                 secondaryLabel = {
                     Text(
                         text = suManagerSubtitle(state),
+                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -113,10 +197,11 @@ fun RootScreen(
             )
         }
         item {
-            ListSubHeader(
+            HomeSectionHeader(
+                title = stringResource(R.string.run_settings),
                 modifier = listItem(transformationSpec),
                 transformation = SurfaceTransformation(transformationSpec),
-            ) { Text(stringResource(R.string.run_settings)) }
+            )
         }
         item {
             SwitchButton(
@@ -160,10 +245,11 @@ fun RootScreen(
         }
         if (state.expertMode) {
             item {
-                ListSubHeader(
+                HomeSectionHeader(
+                    title = stringResource(R.string.boot_settings),
                     modifier = listItem(transformationSpec),
                     transformation = SurfaceTransformation(transformationSpec),
-                ) { Text(stringResource(R.string.boot_settings)) }
+                )
             }
             item {
                 SwitchButton(

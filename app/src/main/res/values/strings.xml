@@ -111,4 +111,20 @@
     <string name="run_step_phase_cleanup">Cleaning up</string>
     <string name="run_hold_hint">Hold to start</string>
     <string name="run_confirmation">Run the exploit now?</string>
+
+    <string name="home_page">Home</string>
+    <string name="settings_page">Settings</string>
+    <string name="device_info">Device info</string>
+    <string name="device_model">Model</string>
+    <string name="device_kernel">Kernel version</string>
+    <string name="device_android">Android version</string>
+    <string name="notice_reboot">Restart needed</string>
+    <string name="notice_manager">Manager authorization</string>
+    <string name="notice_view">Tap to view</string>
+    <string name="notice_risk_title">Risk notice</string>
+    <string name="notice_risk_body">The device may fail to boot and data may be lost. The author is not responsible for device damage.</string>
+    <string name="notice_close">Got it</string>
+    <string name="status_waiting">Waiting for confirmation</string>
+    <string name="status_matched">Matched</string>
+    <string name="notice_manager_detail_title">Authorization</string>
 </resources>
