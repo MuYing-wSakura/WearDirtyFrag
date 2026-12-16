@@ -2,7 +2,6 @@ package cc.star0.wear.dirtyfrag
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Save
@@ -16,15 +15,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
-import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
-import androidx.wear.compose.material3.AppScaffold
-import androidx.wear.compose.material3.FilledTonalButton
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.RadioButton
 import androidx.wear.compose.material3.Icon
-import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
@@ -38,92 +34,86 @@ fun LogMenuScreen(
     onCopied: () -> Unit,
     onSave: () -> Unit,
     onExport: () -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val listState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
     var showLogPicker by remember { mutableStateOf(false) }
     var pendingLogFileName by remember { mutableStateOf<String?>(null) }
-    AppScaffold {
-        ScreenScaffold(
-            scrollState = listState,
-            modifier = modifier,
-        ) { contentPadding ->
-            val clipboard = LocalClipboardManager.current
-            TransformingLazyColumn(
-                state = listState,
-                contentPadding = contentPadding,
+    val clipboard = LocalClipboardManager.current
+    WearScreenList(stringResource(R.string.log_menu), modifier, onBack = onBack) { spec ->
+        item(key = "select-log") {
+            Button(
+                colors = ButtonDefaults.filledVariantButtonColors(),
+                onClick = {
+                    pendingLogFileName = selectedLogFileName
+                    showLogPicker = true
+                },
+                icon = {
+                    Icon(
+                        Icons.Filled.Description,
+                        contentDescription = null,
+                        Modifier.size(ButtonDefaults.IconSize),
+                    )
+                },
+                modifier = listItem(spec, minListPadding = true),
+                transformation = SurfaceTransformation(spec),
             ) {
-                item(key = "select-log") {
-                    FilledTonalButton(
-                        onClick = {
-                            pendingLogFileName = selectedLogFileName
-                            showLogPicker = true
-                        },
-                        icon = {
-                            Icon(
-                                Icons.Filled.Description,
-                                contentDescription = null,
-                                Modifier.size(InnerIconSize),
-                            )
-                        },
-                        modifier = listItem(transformationSpec, minListPadding = true),
-                        transformation = SurfaceTransformation(transformationSpec),
-                    ) {
-                        Text(stringResource(R.string.select_log), maxLines = 1)
-                    }
-                }
-                item(key = "copy") {
-                    FilledTonalButton(
-                        onClick = {
-                            clipboard.setText(AnnotatedString(rawText))
-                            onCopied()
-                        },
-                        icon = {
-                            Icon(
-                                Icons.Filled.ContentCopy,
-                                contentDescription = null,
-                                Modifier.size(InnerIconSize),
-                            )
-                        },
-                        modifier = listItem(transformationSpec, minListPadding = true),
-                        transformation = SurfaceTransformation(transformationSpec),
-                    ) {
-                        Text(stringResource(R.string.copy_log), maxLines = 1)
-                    }
-                }
-                item(key = "save") {
-                    FilledTonalButton(
-                        onClick = onSave,
-                        icon = {
-                            Icon(
-                                Icons.Filled.Save,
-                                contentDescription = null,
-                                Modifier.size(InnerIconSize),
-                            )
-                        },
-                        modifier = listItem(transformationSpec, minListPadding = true),
-                        transformation = SurfaceTransformation(transformationSpec),
-                    ) {
-                        Text(stringResource(R.string.save_log), maxLines = 1)
-                    }
-                }
-                item(key = "export") {
-                    FilledTonalButton(
-                        onClick = onExport,
-                        icon = {
-                            Icon(
-                                Icons.Filled.Share,
-                                contentDescription = null,
-                                Modifier.size(InnerIconSize),
-                            )
-                        },
-                        modifier = listItem(transformationSpec, minListPadding = true),
-                        transformation = SurfaceTransformation(transformationSpec),
-                    ) {
-                        Text(stringResource(R.string.share_log), maxLines = 1)
-                    }
-                }
+                Text(stringResource(R.string.select_log))
+            }
+        }
+        item(key = "copy") {
+            Button(
+                colors = ButtonDefaults.filledVariantButtonColors(),
+                onClick = {
+                    clipboard.setText(AnnotatedString(rawText))
+                    onCopied()
+                },
+                icon = {
+                    Icon(
+                        Icons.Filled.ContentCopy,
+                        contentDescription = null,
+                        Modifier.size(ButtonDefaults.IconSize),
+                    )
+                },
+                modifier = listItem(spec, minListPadding = true),
+                transformation = SurfaceTransformation(spec),
+            ) {
+                Text(stringResource(R.string.copy_log))
+            }
+        }
+        item(key = "save") {
+            Button(
+                colors = ButtonDefaults.filledVariantButtonColors(),
+                onClick = onSave,
+                icon = {
+                    Icon(
+                        Icons.Filled.Save,
+                        contentDescription = null,
+                        Modifier.size(ButtonDefaults.IconSize),
+                    )
+                },
+                modifier = listItem(spec, minListPadding = true),
+                transformation = SurfaceTransformation(spec),
+            ) {
+                Text(stringResource(R.string.save_log))
+            }
+        }
+        item(key = "export") {
+            Button(
+                colors = ButtonDefaults.filledVariantButtonColors(),
+                onClick = onExport,
+                icon = {
+                    Icon(
+                        Icons.Filled.Share,
+                        contentDescription = null,
+                        Modifier.size(ButtonDefaults.IconSize),
+                    )
+                },
+                modifier = listItem(spec, minListPadding = true),
+                transformation = SurfaceTransformation(spec),
+            ) {
+                Text(stringResource(R.string.share_log))
             }
         }
     }
@@ -148,25 +138,13 @@ fun LogMenuScreen(
     ) {
         items(logFileNames.size) { index ->
             val fileName = logFileNames[index]
-            FilledTonalButton(
-                onClick = {
-                    pendingLogFileName = fileName
-                },
-                icon = {
-                    Icon(
-                        if (pendingLogFileName == fileName) Icons.Filled.Check
-                        else Icons.Filled.Description,
-                        contentDescription = null,
-                        Modifier.size(InnerIconSize),
-                    )
-                },
+            RadioButton(
+                selected = pendingLogFileName == fileName,
+                onSelect = { pendingLogFileName = fileName },
                 modifier = listItem(transformationSpec, minListPadding = true),
                 transformation = SurfaceTransformation(transformationSpec),
-            ) {
-                Text(fileName, maxLines = 2)
-            }
+                label = { Text(fileName) },
+            )
         }
     }
 }
-
-internal val InnerIconSize = 20.dp

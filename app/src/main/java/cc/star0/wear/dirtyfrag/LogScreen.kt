@@ -1,34 +1,22 @@
 package cc.star0.wear.dirtyfrag
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
-import androidx.wear.compose.material3.FilledIconButton
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import kotlinx.coroutines.launch
 
@@ -36,110 +24,65 @@ import kotlinx.coroutines.launch
 fun LogScreen(
     lines: List<LogLine>,
     onOpenMenu: () -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberTransformingLazyColumnState()
-
-    ScreenScaffold(
-        scrollState = listState,
-    ) { contentPadding ->
-        Box(
-            modifier = modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
-        ) {
-            val halfScreen = (LocalConfiguration.current.screenHeightDp / 2).dp
-            val scope = rememberCoroutineScope()
-            TransformingLazyColumn(
-                state = listState,
-                contentPadding = contentPadding,
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                item(key = "top-spacer") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(halfScreen),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            FilledIconButton(
-                                onClick = {
-                                    scope.launch { listState.scrollToItem(lines.size + 1) }
-                                },
-                                modifier = Modifier.size(ScrollButtonSize),
-                            ) {
-                                Icon(
-                                    Icons.Filled.ArrowDownward,
-                                    contentDescription = stringResource(R.string.scroll_to_bottom),
-                                    Modifier.size(InnerIconSize),
-                                )
-                            }
-                            FilledIconButton(
-                                onClick = onOpenMenu,
-                                modifier = Modifier.size(ScrollButtonSize),
-                            ) {
-                                Icon(
-                                    Icons.Filled.MoreVert,
-                                    contentDescription = stringResource(R.string.log_menu),
-                                    Modifier.size(InnerIconSize),
-                                )
-                            }
-                        }
-                    }
-                }
-                items(lines.size) { index ->
-                    val line = lines[index]
-                    Text(
-                        text = line.text,
-                        color = if (line.header) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        style = if (line.header) {
-                            MaterialTheme.typography.labelMedium
-                        } else {
-                            MaterialTheme.typography.bodyExtraSmall
-                        },
-                        fontFamily = FontFamily.Monospace,
-                        maxLines = if (line.header) 2 else 4,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                item(key = "bottom-spacer") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(halfScreen),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        FilledIconButton(
-                            onClick = { scope.launch { listState.scrollToItem(0) } },
-                            modifier = Modifier.size(ScrollButtonSize),
-                        ) {
-                            Icon(
-                                Icons.Filled.ArrowUpward,
-                                contentDescription = stringResource(R.string.scroll_to_top),
-                                Modifier.size(InnerIconSize),
-                            )
-                        }
-                    }
-                }
+    val scope = rememberCoroutineScope()
+    WearScreenList(
+        title = stringResource(R.string.last_run_log),
+        modifier = modifier,
+        onBack = onBack,
+        listState = listState,
+    ) { spec ->
+        item(key = "log-menu") {
+            Button(
+                onClick = onOpenMenu,
+                colors = ButtonDefaults.filledVariantButtonColors(),
+                icon = { Icon(Icons.Rounded.MoreVert, null, Modifier.size(ButtonDefaults.IconSize)) },
+                modifier = listItem(spec, minListPadding = true),
+                transformation = SurfaceTransformation(spec),
+            ) { Text(stringResource(R.string.log_menu)) }
+        }
+        if (lines.isNotEmpty()) {
+            item(key = "jump-to-end") {
+                Button(
+                    onClick = { scope.launch { listState.animateScrollToItem(listState.layoutInfo.totalItemsCount - 1) } },
+                    enabled = listState.canScrollForward,
+                    colors = ButtonDefaults.filledTonalButtonColors(),
+                    icon = { Icon(Icons.Rounded.ArrowDownward, null, Modifier.size(ButtonDefaults.IconSize)) },
+                    modifier = listItem(spec, minListPadding = true),
+                    transformation = SurfaceTransformation(spec),
+                ) { Text(stringResource(R.string.scroll_to_bottom)) }
             }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            1f to MaterialTheme.colorScheme.background,
-                        )
-                    ),
-            ) {}
+        }
+        if (lines.isEmpty()) {
+            item {
+                Box(modifier = listTextItem(spec)) { LogEmptyState() }
+            }
+        }
+        items(lines.size) { index ->
+            val line = lines[index]
+            Text(
+                text = line.text,
+                color = if (line.header) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                style = if (line.header) MaterialTheme.typography.labelMedium
+                    else MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                modifier = listTextItem(spec).padding(horizontal = WearLayout.sectionPadding),
+            )
+        }
+        if (lines.isNotEmpty()) {
+            item(key = "jump-to-start") {
+                Button(
+                    onClick = { scope.launch { listState.animateScrollToItem(0) } },
+                    enabled = listState.canScrollBackward,
+                    colors = ButtonDefaults.filledTonalButtonColors(),
+                    modifier = listItem(spec, minListPadding = true),
+                    transformation = SurfaceTransformation(spec),
+                ) { Text(stringResource(R.string.scroll_to_top)) }
+            }
         }
     }
 }
@@ -148,5 +91,3 @@ data class LogLine(
     val text: String,
     val header: Boolean,
 )
-
-private val ScrollButtonSize = 48.dp

@@ -2,7 +2,6 @@ package cc.star0.wear.dirtyfrag
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.RadioButton
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
@@ -49,6 +50,7 @@ fun SuManagerDialog(
             )
         },
         title = { Text(stringResource(R.string.su_manager)) },
+        dismissButton = { AlertDialogDefaults.DismissButton(onClick = onDismiss) },
         confirmButton = {
             AlertDialogDefaults.ConfirmButton(onClick = {
                 onConfirm(managers.firstOrNull { it.packageName == pendingPkg })
@@ -69,38 +71,15 @@ fun SuManagerDialog(
         items(managers.size) { index ->
             val entry = managers[index]
             val selected = entry.packageName == pendingPkg
-            androidx.wear.compose.material3.Button(
-                onClick = { pendingPkg = entry.packageName },
-                icon = {
-                    if (selected) {
-                        Icon(
-                            Icons.Filled.Check,
-                            contentDescription = null,
-                            Modifier.size(ButtonIconSize),
-                        )
-                    } else {
-                        ManagerIcon(entry.icon, Modifier.size(ButtonIconSize))
-                    }
-                },
-                label = {
-                    Text(
-                        text = entry.label,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                secondaryLabel = {
-                    Text(
-                        text = entry.packageName,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
+            RadioButton(
+                selected = selected,
+                onSelect = { pendingPkg = entry.packageName },
+                icon = { ManagerIcon(entry.icon, Modifier.size(ButtonDefaults.IconSize)) },
+                label = { Text(entry.label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                secondaryLabel = { Text(entry.packageName) },
                 transformation = SurfaceTransformation(spec),
-                modifier = listItem(spec),
+                modifier = listItem(spec, minListPadding = true),
             )
         }
     }
 }
-
-private val ButtonIconSize = 24.dp

@@ -16,19 +16,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.wear.compose.navigation.SwipeDismissableNavHost
-import androidx.wear.compose.navigation.composable
-import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.navigation3.ui.NavDisplay
+import androidx.navigation3.runtime.entryProvider
+import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.wear.compose.material3.AppScaffold
 import java.io.File
 import java.util.concurrent.Executors
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -41,7 +39,6 @@ class MainActivity : ComponentActivity() {
     private var suManagers by mutableStateOf(listOf<SuManagerEntry>())
 
     private var showSuManagerDialog by mutableStateOf(false)
-    private var showMenuDialog by mutableStateOf(false)
     private var showRunScreen by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,11 +53,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             WearDirtyFragTheme {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(androidx.wear.compose.material3.MaterialTheme.colorScheme.background),
-                ) {
+                AppScaffold(modifier = Modifier.fillMaxSize()) {
                     RootNavHost()
                 }
             }
@@ -101,29 +94,14 @@ class MainActivity : ComponentActivity() {
             },
             onDismiss = { showSuManagerDialog = false },
         )
-        MenuDialog(
-            visible = showMenuDialog,
-            expertMode = state.expertMode,
-            onExpertModeChange = { checked ->
-                state.expertMode = checked
-                prefs().edit().putBoolean(PREF_EXPERT_MODE, checked).apply()
-            },
-            onDismiss = { showMenuDialog = false },
-        )
     }
 
     @androidx.compose.runtime.Composable
     private fun LogNavHost() {
-        val navController = rememberSwipeDismissableNavController()
-        BackHandler(enabled = navController.previousBackStackEntry != null) {
-            navController.popBackStack()
-        }
-        SwipeDismissableNavHost(
-            navController = navController,
-            startDestination = "root",
-            userSwipeEnabled = false,
-        ) {
-            composable("root") {
+        val navController = rememberLogNavigation()
+        val currentRoute = navController.backStack.last()
+        val entries = entryProvider<String> {
+            entry("root") {
                 RootScreen(
                     state = state,
                     onRunConfirmed = { startRun() },
@@ -132,8 +110,7 @@ class MainActivity : ComponentActivity() {
                         if (state.hasPackageVisibility) showSuManagerDialog = true
                         else requestPackageVisibility()
                     },
-                    onOpenMenu = { showMenuDialog = true },
-                    onOpenLog = { openLatestLog { navController.navigate("log") } },
+                    onOpenLog = { openLatestLog { navController.navigate("root", "log") } },
                     onRequestPackageVisibility = { requestPackageVisibility() },
                     onExpertModeChange = { checked ->
                         state.expertMode = checked
@@ -149,37 +126,48 @@ class MainActivity : ComponentActivity() {
                         persistBootSettings(autoSoftReboot = checked)
                     },
                     onModulesChange = { checked -> applyModuleState(checked) },
-                    onOpenAbout = { navController.navigate("about") },
+                    onOpenAbout = { navController.navigate("root", "about") },
                 )
             }
-            composable("log") {
+            entry("log") {
                 LogScreen(
                     lines = state.selectedLogLines,
-                    onOpenMenu = { navController.navigate("logMenu") },
+                    onOpenMenu = { navController.navigate("log", "logMenu") },
+                    onBack = { navController.popBackStack("log") },
                 )
             }
-            composable("logMenu") {
+            entry("logMenu") {
                 LogMenuScreen(
                     rawText = selectedLogText(),
                     logFileNames = state.availableLogFileNames,
                     selectedLogFileName = state.selectedLogFileName,
                     onSelectLog = { fileName ->
                         selectLog(fileName)
-                        navController.popBackStack()
+                        navController.popBackStack("logMenu")
                     },
                     onCopied = {
                         Toast.makeText(this@MainActivity, R.string.log_copied, Toast.LENGTH_SHORT).show()
                     },
                     onSave = { saveLogToDownloads() },
                     onExport = { shareLogText() },
+                    onBack = { navController.popBackStack("logMenu") },
                 )
             }
-            composable("about") {
+            entry("about") {
                 AboutScreen(
                     onOpenUrl = { url -> openUrl(url) },
+                    onBack = { navController.popBackStack("about") },
                 )
             }
         }
+        NavDisplay(
+            backStack = navController.backStack,
+            onBack = { navController.popBackStack(currentRoute) },
+            sceneStrategies = listOf(
+                rememberSwipeDismissableSceneStrategy(isUserSwipeEnabled = false),
+            ),
+            entryProvider = entries,
+        )
     }
 
     private fun openUrl(url: String) {

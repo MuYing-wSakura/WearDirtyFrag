@@ -53,8 +53,8 @@
     <string name="status_kernel_incompatible_title">Kernel completely unsupported</string>
     <string name="status_kernel_incompatible_sub">Root escalation is not supported on this kernel</string>
     <string name="status_rooted_manager">Root successfully acquired and handed off.</string>
-    <string name="status_supported_sub">Supported kernel - long-press to escalate</string>
-    <string name="status_unsupported_sub">Unsupported kernel - long-press to try anyway</string>
+    <string name="status_supported_sub">Supported kernel</string>
+    <string name="status_unsupported_sub">Unsupported kernel</string>
     <string name="status_reboot_reason">Entry spent for this boot - please reboot and try again</string>
     <string name="status_permission_action">Action required</string>
     <string name="status_permission_missing">Missing required permission: %1$s</string>
@@ -95,11 +95,38 @@
 
     <string name="query_all_packages_denied">Could not list apps</string>
     <string name="about">About</string>
-    <string name="author_title">Author</string>
+    <string name="about_app_version">%1$s (%2$d)</string>
     <string name="author_name" translatable="false">星澪Star_ZER0</string>
     <string name="author_avatar_description">Avatar of the author</string>
-    <string name="author_homepage">Author homepage</string>
     <string name="author_homepage_subtitle" translatable="false">star0.cc</string>
     <string name="github_project">GitHub project</string>
     <string name="github_project_subtitle" translatable="false">Star-ZER0/WearDirtyFrag</string>
+
+    <string name="run_settings">Run settings</string>
+    <string name="boot_settings">Boot settings</string>
+    <string name="run_step_short">%1$d / %2$d</string>
+    <string name="run_step_phase_setup">Preparing</string>
+    <string name="run_step_phase_exploit">Patching files</string>
+    <string name="run_step_phase_init">Initializing</string>
+    <string name="run_step_phase_cleanup">Cleaning up</string>
+    <string name="run_hold_hint">Hold to start</string>
+    <string name="run_confirmation">Run the exploit now?</string>
+
+    <string name="home_page">Home</string>
+    <string name="settings_page">Settings</string>
+    <string name="device_info">Device info</string>
+    <string name="device_model">Model</string>
+    <string name="device_kernel">Kernel version</string>
+    <string name="device_android">Android version</string>
+    <string name="notice_reboot">Restart needed</string>
+    <string name="notice_manager">Manager authorization</string>
+    <string name="notice_view">Tap to view</string>
+    <string name="notice_risk_title">Risk notice</string>
+    <string name="notice_risk_body">The device may fail to boot and data may be lost. The author is not responsible for device damage.</string>
+    <string name="notice_close">Got it</string>
+    <string name="status_waiting">Waiting for confirmation</string>
+    <string name="status_matched">Matched</string>
+    <string name="notice_manager_detail_title">Authorization</string>
+    <string name="run_view_log">View logs</string>
+    <string name="run_log_title">Logs</string>
 </resources>
