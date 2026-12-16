@@ -127,4 +127,6 @@
     <string name="status_waiting">Waiting for confirmation</string>
     <string name="status_matched">Matched</string>
     <string name="notice_manager_detail_title">Authorization</string>
+    <string name="run_view_log">View logs</string>
+    <string name="run_log_title">Logs</string>
 </resources>

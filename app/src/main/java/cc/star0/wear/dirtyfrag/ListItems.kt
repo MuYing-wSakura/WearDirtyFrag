@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalScrollCaptureInProgress
@@ -99,6 +103,7 @@ internal fun WearScreenList(
     backToTop: Boolean = false,
     listState: TransformingLazyColumnState = rememberTransformingLazyColumnState(),
     timeText: (@Composable () -> Unit)? = null,
+    bottomInset: Dp = 0.dp,
     content: TransformingLazyColumnScope.(TransformationSpec) -> Unit,
 ) {
     val spec = rememberWearTransformationSpec()
@@ -119,12 +124,18 @@ internal fun WearScreenList(
     }
     val footerEnabled = !backToTop || listState.canScrollBackward
     val round = configuration.isScreenRound
+    val layoutDirection = LocalLayoutDirection.current
     val listContent: @Composable (PaddingValues) -> Unit = { contentPadding ->
         TransformingLazyColumn(
             state = listState,
             flingBehavior = fling,
             rotaryScrollableBehavior = rotaryBehavior,
-            contentPadding = contentPadding,
+            contentPadding = PaddingValues(
+                start = contentPadding.calculateStartPadding(layoutDirection),
+                end = contentPadding.calculateEndPadding(layoutDirection),
+                top = contentPadding.calculateTopPadding(),
+                bottom = contentPadding.calculateBottomPadding() + if (round && hasFooter) 0.dp else bottomInset,
+            ),
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(WearLayout.itemSpacing),
@@ -155,7 +166,7 @@ internal fun WearScreenList(
                 EdgeButton(
                     onClick = footerAction,
                     enabled = footerEnabled,
-                    modifier = Modifier.scrollable(
+                    modifier = Modifier.padding(bottom = bottomInset).scrollable(
                         listState,
                         orientation = Orientation.Vertical,
                         reverseDirection = true,

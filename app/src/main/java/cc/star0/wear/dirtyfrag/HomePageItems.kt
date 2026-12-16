@@ -182,13 +182,23 @@ internal fun HomeNoticeBar(title: String, detail: String, additionalDetail: Stri
 }
 
 @Composable
-internal fun HomeDeviceRow(label: String, value: String, transformation: SurfaceTransformation?, modifier: Modifier, icon: ImageVector = Icons.Rounded.Watch) {
+internal fun HomeDeviceRow(label: String, value: String, transformation: SurfaceTransformation?, modifier: Modifier, icon: ImageVector = Icons.Rounded.Watch, multilineValue: Boolean = false) {
     HomeChipSurface(modifier = modifier, transformation = transformation) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ButtonDefaults.IconSpacing)) {
             Icon(icon, null, Modifier.size(ButtonDefaults.IconSize))
             Column(Modifier.weight(1f)) {
                 HomeBarLine(label, MaterialTheme.colorScheme.onSurface)
-                HomeBarLine(value, MaterialTheme.colorScheme.onSurfaceVariant, secondary = true)
+                if (multilineValue) {
+                    Text(
+                        text = value,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                        softWrap = true,
+                        maxLines = Int.MAX_VALUE,
+                        overflow = TextOverflow.Clip,
+                    )
+                }
+                if (!multilineValue) HomeBarLine(value, MaterialTheme.colorScheme.onSurfaceVariant, secondary = true)
             }
         }
     }

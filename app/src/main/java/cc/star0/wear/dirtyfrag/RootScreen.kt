@@ -1,6 +1,7 @@
 package cc.star0.wear.dirtyfrag
 
 import android.os.Build
+import android.system.Os
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
@@ -26,7 +27,6 @@ import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -58,7 +58,14 @@ fun RootScreen(
     val homeListState = rememberTransformingLazyColumnState()
     val settingsListState = rememberTransformingLazyColumnState()
     val model = remember { Build.MODEL }
-    val kernel = remember { System.getProperty("os.version").orEmpty().substringBefore('-') }
+    val kernel = remember {
+        try {
+            val uname = Os.uname()
+            "${uname.release} ${uname.version}"
+        } catch (_: RuntimeException) {
+            System.getProperty("os.version").orEmpty()
+        }
+    }
     val androidVersion = remember { Build.VERSION.RELEASE }
     HorizontalPagerScaffold(
         pagerState = pager,
@@ -69,7 +76,7 @@ fun RootScreen(
                 WearScreenList(
                     title = stringResource(R.string.home_page),
                     listState = homeListState,
-                    modifier = Modifier.padding(bottom = 20.dp).clipToBounds(),
+                    bottomInset = 20.dp,
                 ) { transformationSpec ->
                     item {
                         HomeNoticeBar(
@@ -125,7 +132,7 @@ fun RootScreen(
                     }
                     item {
                         HomeDeviceRow(stringResource(R.string.device_kernel), kernel,
-                            SurfaceTransformation(transformationSpec), listItem(transformationSpec, true), Icons.Rounded.DeveloperBoard)
+                            SurfaceTransformation(transformationSpec), listItem(transformationSpec, true), Icons.Rounded.DeveloperBoard, multilineValue = true)
                     }
                     item {
                         HomeDeviceRow(stringResource(R.string.device_android), androidVersion,
@@ -156,7 +163,7 @@ private fun RootSettingsPage(
     WearScreenList(
         title = stringResource(R.string.settings_page),
         listState = settingsListState,
-        modifier = Modifier.padding(bottom = 20.dp).clipToBounds(),
+        bottomInset = 20.dp,
         backToTop = true,
     ) { transformationSpec ->
         item {

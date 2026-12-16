@@ -16,9 +16,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.wear.compose.navigation.SwipeDismissableNavHost
-import androidx.wear.compose.navigation.composable
-import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import androidx.navigation3.ui.NavDisplay
+import androidx.navigation3.runtime.entryProvider
+import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -98,16 +98,10 @@ class MainActivity : ComponentActivity() {
 
     @androidx.compose.runtime.Composable
     private fun LogNavHost() {
-        val navController = rememberSwipeDismissableNavController()
-        BackHandler(enabled = navController.previousBackStackEntry != null) {
-            navController.popBackStack()
-        }
-        SwipeDismissableNavHost(
-            navController = navController,
-            startDestination = "root",
-            userSwipeEnabled = false,
-        ) {
-            composable("root") {
+        val navController = rememberLogNavigation()
+        val currentRoute = navController.backStack.last()
+        val entries = entryProvider<String> {
+            entry("root") {
                 RootScreen(
                     state = state,
                     onRunConfirmed = { startRun() },
@@ -116,7 +110,7 @@ class MainActivity : ComponentActivity() {
                         if (state.hasPackageVisibility) showSuManagerDialog = true
                         else requestPackageVisibility()
                     },
-                    onOpenLog = { openLatestLog { navController.navigate("log") } },
+                    onOpenLog = { openLatestLog { navController.navigate("root", "log") } },
                     onRequestPackageVisibility = { requestPackageVisibility() },
                     onExpertModeChange = { checked ->
                         state.expertMode = checked
@@ -132,40 +126,48 @@ class MainActivity : ComponentActivity() {
                         persistBootSettings(autoSoftReboot = checked)
                     },
                     onModulesChange = { checked -> applyModuleState(checked) },
-                    onOpenAbout = { navController.navigate("about") },
+                    onOpenAbout = { navController.navigate("root", "about") },
                 )
             }
-            composable("log") {
+            entry("log") {
                 LogScreen(
                     lines = state.selectedLogLines,
-                    onOpenMenu = { navController.navigate("logMenu") },
-                    onBack = { navController.popBackStack() },
+                    onOpenMenu = { navController.navigate("log", "logMenu") },
+                    onBack = { navController.popBackStack("log") },
                 )
             }
-            composable("logMenu") {
+            entry("logMenu") {
                 LogMenuScreen(
                     rawText = selectedLogText(),
                     logFileNames = state.availableLogFileNames,
                     selectedLogFileName = state.selectedLogFileName,
                     onSelectLog = { fileName ->
                         selectLog(fileName)
-                        navController.popBackStack()
+                        navController.popBackStack("logMenu")
                     },
                     onCopied = {
                         Toast.makeText(this@MainActivity, R.string.log_copied, Toast.LENGTH_SHORT).show()
                     },
                     onSave = { saveLogToDownloads() },
                     onExport = { shareLogText() },
-                    onBack = { navController.popBackStack() },
+                    onBack = { navController.popBackStack("logMenu") },
                 )
             }
-            composable("about") {
+            entry("about") {
                 AboutScreen(
                     onOpenUrl = { url -> openUrl(url) },
-                    onBack = { navController.popBackStack() },
+                    onBack = { navController.popBackStack("about") },
                 )
             }
         }
+        NavDisplay(
+            backStack = navController.backStack,
+            onBack = { navController.popBackStack(currentRoute) },
+            sceneStrategies = listOf(
+                rememberSwipeDismissableSceneStrategy(isUserSwipeEnabled = false),
+            ),
+            entryProvider = entries,
+        )
     }
 
     private fun openUrl(url: String) {
