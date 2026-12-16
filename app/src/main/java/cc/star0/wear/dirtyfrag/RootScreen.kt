@@ -51,6 +51,7 @@ import androidx.wear.compose.material3.Text
 fun RootScreen(
     state: UiState,
     onRunConfirmed: () -> Unit,
+    onOpenProgress: () -> Unit,
     onOpenManager: () -> Unit,
     onPickSuManager: () -> Unit,
     onOpenLog: () -> Unit,
@@ -85,42 +86,11 @@ fun RootScreen(
                     listState = homeListState,
                     bottomInset = 20.dp,
                 ) { transformationSpec ->
-                    if (!state.hideWarnings) {
-                        item {
-                            HomeNoticeBar(
-                                title = stringResource(R.string.notice_risk_title),
-                                detail = stringResource(R.string.notice_risk_body),
-                                additionalDetail = "",
-                                transformation = SurfaceTransformation(transformationSpec),
-                                modifier = listItem(transformationSpec, minListPadding = true),
-                            )
-                        }
-                    }
-                    if (
-                        !state.hideWarnings && state.hasPackageVisibility && state.suManagerPkg != null && !state.rooted &&
-                        (state.rootAuthorizationPending || state.hookedNoRoot)
-                    ) {
-                        item {
-                            HomeNoticeBar(
-                                title = stringResource(
-                                    if (state.rootAuthorizationPending) R.string.notice_manager else R.string.notice_reboot,
-                                ),
-                                detail = stringResource(
-                                    if (state.rootAuthorizationPending) R.string.status_root_check_manager_sub else R.string.status_reboot_reason,
-                                ),
-                                additionalDetail = stringResource(R.string.root_manager_authorization_hint),
-                                dialogTitle = stringResource(
-                                    if (state.rootAuthorizationPending) R.string.notice_manager_detail_title else R.string.notice_reboot,
-                                ),
-                                transformation = SurfaceTransformation(transformationSpec),
-                                modifier = listItem(transformationSpec, minListPadding = true),
-                            )
-                        }
-                    }
                     item {
                         StatusCard(
                             state = state,
                             onRunConfirmed = onRunConfirmed,
+                            onOpenProgress = onOpenProgress,
                             onOpenManager = onOpenManager,
                             onPickSuManager = onPickSuManager,
                             onRequestPackageVisibility = onRequestPackageVisibility,
