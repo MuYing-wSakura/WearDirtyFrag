@@ -129,4 +129,35 @@
     <string name="notice_manager_detail_title">Authorization</string>
     <string name="run_view_log">View logs</string>
     <string name="run_log_title">Logs</string>
+
+    <string name="status_bar_setup_title">Setup needed</string>
+    <string name="status_bar_setup_permission">App list access missing</string>
+    <string name="status_bar_setup_manager">No SU manager selected</string>
+    <string name="status_bar_setup_both">Permission or manager</string>
+    <string name="status_bar_running_title">Running</string>
+    <string name="status_bar_running_sub">Tap to view progress</string>
+    <string name="status_bar_rooted_title">Rooted</string>
+    <string name="status_bar_rooted_sub">Tap to open manager</string>
+    <string name="status_bar_auth_title">Auth pending</string>
+    <string name="status_bar_auth_sub">Confirm in manager</string>
+    <string name="status_bar_reboot_title">Reboot needed</string>
+    <string name="status_bar_reboot_sub">Entry used · Reboot</string>
+    <string name="status_bar_failed_title">Run failed</string>
+    <string name="status_bar_failed_sub">Tap for details</string>
+    <string name="status_bar_unsupported_title">Unsupported</string>
+    <string name="status_bar_unsupported_sub">Kernel cannot run</string>
+    <string name="status_bar_unverified_title">Unverified</string>
+    <string name="status_bar_unverified_sub">Can run · Tap for risks</string>
+    <string name="status_bar_ready_title">Ready</string>
+    <string name="status_bar_ready_sub">Matched · Tap to start</string>
+    <string name="status_dialog_risk_note_unverified">This kernel is not in the verified list.</string>
+    <string name="status_dialog_confirm_start">Start</string>
+    <string name="status_dialog_confirm_unverified">Proceed</string>
+    <string name="status_dialog_cancel">Cancel</string>
+    <string name="status_dialog_grant_permission">Grant</string>
+    <string name="status_dialog_select_manager">Select</string>
+    <string name="status_dialog_open_manager">Open</string>
+    <string name="status_dialog_failed_body">The run did not complete. Check the last run log in Settings.</string>
+    <string name="status_dialog_unsupported_body">This kernel\'s KMI is not supported, so the run cannot start.</string>
+    <string name="status_dialog_close">Close</string>
 </resources>

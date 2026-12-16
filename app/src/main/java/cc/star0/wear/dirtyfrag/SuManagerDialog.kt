@@ -12,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.Icon
@@ -41,11 +40,13 @@ fun SuManagerDialog(
         visible = visible,
         onDismissRequest = onDismiss,
         transformationSpec = spec,
+        verticalArrangement = HomeDialogVerticalArrangement,
+        contentPadding = homeDialogContentPadding(),
         icon = {
             Icon(
                 Icons.Filled.Terminal,
                 contentDescription = null,
-                Modifier.size(32.dp),
+                Modifier.size(ButtonDefaults.LargeIconSize),
                 tint = MaterialTheme.colorScheme.primary,
             )
         },

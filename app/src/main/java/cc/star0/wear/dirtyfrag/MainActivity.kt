@@ -100,6 +100,7 @@ class MainActivity : ComponentActivity() {
                 RootScreen(
                     state = state,
                     onRunConfirmed = { startRun() },
+                    onOpenProgress = { showRunScreen = true },
                     onOpenManager = { openSuManager() },
                     onPickSuManager = {
                         if (state.hasPackageVisibility) showSuManagerDialog = true
