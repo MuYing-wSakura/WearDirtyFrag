@@ -66,9 +66,6 @@ class MainActivity : ComponentActivity() {
             val hadVisibility = state.hasPackageVisibility
             state.hasPackageVisibility = hasPackageVisibility()
             if (state.hasPackageVisibility && !hadVisibility) loadSuManagers()
-            if (!state.running && (state.rootAuthorizationPending || state.rooted)) {
-                restoreStatus()
-            }
         }
     }
 
