@@ -110,10 +110,6 @@ class MainActivity : ComponentActivity() {
                     },
                     onOpenLog = { openLatestLog { navController.navigate("root", "log") } },
                     onRequestPackageVisibility = { requestPackageVisibility() },
-                    onExpertModeChange = { checked ->
-                        state.expertMode = checked
-                        prefs().edit().putBoolean(PREF_EXPERT_MODE, checked).apply()
-                    },
                     onAutorunChange = { checked ->
                         state.autorun = checked
                         persistBootSettings(autorun = checked)
@@ -452,7 +448,6 @@ class MainActivity : ComponentActivity() {
 
     private fun loadPrefs() {
         val sp = prefs()
-        state.expertMode = sp.getBoolean(PREF_EXPERT_MODE, false)
         state.hideWarnings = sp.getBoolean(PREF_HIDE_WARNINGS, false)
         state.autoReboot = sp.getBoolean(PREF_AUTO_SOFT_REBOOT, false)
         state.autorun = if (sp.contains(PREF_AUTORUN)) {
@@ -645,7 +640,6 @@ class MainActivity : ComponentActivity() {
         private const val PREFS = "dfroot"
         private const val PREF_SOFT_REBOOT = "soft_reboot"
         private const val PREF_SU_MANAGER = "su_manager"
-        private const val PREF_EXPERT_MODE = "expert_mode"
         private const val PREF_HIDE_WARNINGS = "hide_warnings"
         private const val PREF_AUTO_SOFT_REBOOT = "auto_soft_reboot"
         private const val PREF_AUTORUN = "autorun"

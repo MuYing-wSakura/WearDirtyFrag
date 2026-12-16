@@ -14,7 +14,6 @@ class UiState {
     var autorun by mutableStateOf(false)
     var autoReboot by mutableStateOf(false)
     var modulesEnabled by mutableStateOf(true)
-    var expertMode by mutableStateOf(false)
     var hideWarnings by mutableStateOf(false)
     var bootReceiverEnabled by mutableStateOf(false)
     var hasPackageVisibility by mutableStateOf(false)

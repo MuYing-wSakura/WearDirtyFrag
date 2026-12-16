@@ -3,8 +3,8 @@
     <string name="app_name" translatable="false">WearDirtyFrag</string>
 
     <string name="menu">Menu</string>
-    <string name="expert_mode">Expert Mode</string>
     <string name="hide_warnings">Hide all warnings</string>
+    <string name="hide_warnings_confirmation">This will hide all warnings on the home page. You accept the risk of device damage or data loss caused by using this app. The author is not responsible.</string>
 
     <string name="su_manager">SU Manager</string>
     <string name="su_manager_required">Select a manager</string>
@@ -13,8 +13,8 @@
     <string name="su_manager_not_found">No app with libksud.so found</string>
     <string name="autorun">Autorun</string>
     <string name="autorun_description">Runs the exploit after boot</string>
-    <string name="auto_reboot">Auto reboot</string>
-    <string name="auto_reboot_description">Soft reboots after root</string>
+    <string name="auto_reboot">Auto soft reboot</string>
+    <string name="auto_reboot_description">Soft reboots after successful manual or automatic root</string>
     <string name="ksu_modules">KernelSU Modules</string>
     <string name="modules_enabled">Enabled - modules on next reroot</string>
     <string name="modules_disabled">Disabled - no modules on reroot</string>
@@ -104,7 +104,6 @@
     <string name="github_project_subtitle" translatable="false">Star-ZER0/WearDirtyFrag</string>
 
     <string name="run_settings">Run settings</string>
-    <string name="boot_settings">Boot settings</string>
     <string name="run_step_short">%1$d / %2$d</string>
     <string name="run_step_phase_setup">Preparing</string>
     <string name="run_step_phase_exploit">Patching files</string>
@@ -125,7 +124,7 @@
     <string name="notice_risk_title">Risk notice</string>
     <string name="notice_risk_body">The device may fail to boot and data may be lost. The author is not responsible for device damage.</string>
     <string name="notice_close">Got it</string>
-    <string name="status_waiting">Waiting for confirmation</string>
+    <string name="status_waiting">Waiting for Root permission confirmation</string>
     <string name="status_matched">Matched</string>
     <string name="notice_manager_detail_title">Authorization</string>
     <string name="run_view_log">View logs</string>

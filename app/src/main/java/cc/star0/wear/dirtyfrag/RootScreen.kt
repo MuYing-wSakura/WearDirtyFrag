@@ -20,18 +20,24 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.DeveloperBoard
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeveloperMode
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.wear.compose.material3.AlertDialog
+import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Card
@@ -49,7 +55,6 @@ fun RootScreen(
     onPickSuManager: () -> Unit,
     onOpenLog: () -> Unit,
     onRequestPackageVisibility: () -> Unit,
-    onExpertModeChange: (Boolean) -> Unit,
     onAutorunChange: (Boolean) -> Unit,
     onAutoRebootChange: (Boolean) -> Unit,
     onModulesChange: (Boolean) -> Unit,
@@ -146,7 +151,7 @@ fun RootScreen(
             }
             if (page == 1) {
                 RootSettingsPage(state, settingsListState, onPickSuManager, onOpenLog,
-                    onExpertModeChange, onAutorunChange, onAutoRebootChange, onModulesChange,
+                    onAutorunChange, onAutoRebootChange, onModulesChange,
                     onHideWarningsChange, onOpenAbout)
             }
         }
@@ -159,13 +164,13 @@ private fun RootSettingsPage(
     settingsListState: TransformingLazyColumnState,
     onPickSuManager: () -> Unit,
     onOpenLog: () -> Unit,
-    onExpertModeChange: (Boolean) -> Unit,
     onAutorunChange: (Boolean) -> Unit,
     onAutoRebootChange: (Boolean) -> Unit,
     onModulesChange: (Boolean) -> Unit,
     onHideWarningsChange: (Boolean) -> Unit,
     onOpenAbout: () -> Unit,
 ) {
+    var showHideWarningsConfirmation by rememberSaveable { mutableStateOf(false) }
     WearScreenList(
         title = stringResource(R.string.settings_page),
         listState = settingsListState,
@@ -241,64 +246,37 @@ private fun RootSettingsPage(
         }
         item {
             SwitchButton(
-                checked = state.expertMode,
-                onCheckedChange = onExpertModeChange,
+                checked = state.autorun,
+                onCheckedChange = onAutorunChange,
                 icon = {
                     Icon(
-                        Icons.Filled.DeveloperMode,
+                        Icons.Filled.Power,
                         contentDescription = null,
                         Modifier.size(ButtonDefaults.IconSize),
                     )
                 },
-                label = { Text(stringResource(R.string.expert_mode)) },
+                label = { Text(stringResource(R.string.autorun)) },
+                secondaryLabel = { Text(stringResource(R.string.autorun_description)) },
                 transformation = SurfaceTransformation(transformationSpec),
                 modifier = listItem(transformationSpec, minListPadding = true),
             )
         }
-        if (state.expertMode) {
-            item {
-                HomeSectionHeader(
-                    title = stringResource(R.string.boot_settings),
-                    modifier = listItem(transformationSpec),
-                    transformation = SurfaceTransformation(transformationSpec),
-                )
-            }
-            item {
-                SwitchButton(
-                    checked = state.autorun,
-                    onCheckedChange = onAutorunChange,
-                    icon = {
-                        Icon(
-                            Icons.Filled.Power,
-                            contentDescription = null,
-                            Modifier.size(ButtonDefaults.IconSize),
-                        )
-                    },
-                    label = { Text(stringResource(R.string.autorun)) },
-                    secondaryLabel = { Text(stringResource(R.string.autorun_description)) },
-                    transformation = SurfaceTransformation(transformationSpec),
-                    modifier = listItem(transformationSpec, minListPadding = true),
-                )
-            }
-            if (state.autorun) {
-                item {
-                    SwitchButton(
-                        checked = state.autoReboot,
-                        onCheckedChange = onAutoRebootChange,
-                        icon = {
-                            Icon(
-                                Icons.Filled.Refresh,
-                                contentDescription = null,
-                                Modifier.size(ButtonDefaults.IconSize),
-                            )
-                        },
-                        label = { Text(stringResource(R.string.auto_reboot)) },
-                        secondaryLabel = { Text(stringResource(R.string.auto_reboot_description)) },
-                        transformation = SurfaceTransformation(transformationSpec),
-                        modifier = listItem(transformationSpec, minListPadding = true),
+        item {
+            SwitchButton(
+                checked = state.autoReboot,
+                onCheckedChange = onAutoRebootChange,
+                icon = {
+                    Icon(
+                        Icons.Filled.Refresh,
+                        contentDescription = null,
+                        Modifier.size(ButtonDefaults.IconSize),
                     )
-                }
-            }
+                },
+                label = { Text(stringResource(R.string.auto_reboot)) },
+                secondaryLabel = { Text(stringResource(R.string.auto_reboot_description)) },
+                transformation = SurfaceTransformation(transformationSpec),
+                modifier = listItem(transformationSpec, minListPadding = true),
+            )
         }
         item {
             val hasLogs = state.availableLogFileNames.isNotEmpty()
@@ -323,7 +301,10 @@ private fun RootSettingsPage(
         item {
             SwitchButton(
                 checked = state.hideWarnings,
-                onCheckedChange = onHideWarningsChange,
+                onCheckedChange = { checked ->
+                    if (checked) showHideWarningsConfirmation = true
+                    else onHideWarningsChange(false)
+                },
                 icon = {
                     Icon(
                         Icons.Filled.NotificationsOff,
@@ -353,6 +334,28 @@ private fun RootSettingsPage(
             )
         }
     }
+    AlertDialog(
+        visible = showHideWarningsConfirmation,
+        onDismissRequest = { showHideWarningsConfirmation = false },
+        icon = {
+            Icon(Icons.Rounded.Warning, null, Modifier.size(ButtonDefaults.LargeIconSize))
+        },
+        title = { Text(stringResource(R.string.notice_risk_title)) },
+        text = { Text(stringResource(R.string.hide_warnings_confirmation)) },
+        confirmButton = {
+            AlertDialogDefaults.ConfirmButton(
+                onClick = {
+                    showHideWarningsConfirmation = false
+                    onHideWarningsChange(true)
+                },
+            )
+        },
+        dismissButton = {
+            AlertDialogDefaults.DismissButton(
+                onClick = { showHideWarningsConfirmation = false },
+            )
+        },
+    )
 }
 
 @Composable
