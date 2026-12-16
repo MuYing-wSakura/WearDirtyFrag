@@ -4,6 +4,7 @@
 
     <string name="menu">Menu</string>
     <string name="expert_mode">Expert Mode</string>
+    <string name="hide_warnings">Hide all warnings</string>
 
     <string name="su_manager">SU Manager</string>
     <string name="su_manager_required">Select a manager</string>

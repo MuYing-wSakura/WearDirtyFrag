@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -79,6 +80,7 @@ fun LogScreen(
                     onClick = { scope.launch { listState.animateScrollToItem(0) } },
                     enabled = listState.canScrollBackward,
                     colors = ButtonDefaults.filledTonalButtonColors(),
+                    icon = { Icon(Icons.Rounded.ArrowUpward, null, Modifier.size(ButtonDefaults.IconSize)) },
                     modifier = listItem(spec, minListPadding = true),
                     transformation = SurfaceTransformation(spec),
                 ) { Text(stringResource(R.string.scroll_to_top)) }

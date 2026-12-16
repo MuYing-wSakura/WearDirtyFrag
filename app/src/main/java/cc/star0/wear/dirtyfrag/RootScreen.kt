@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeveloperMode
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Terminal
@@ -52,6 +53,7 @@ fun RootScreen(
     onAutorunChange: (Boolean) -> Unit,
     onAutoRebootChange: (Boolean) -> Unit,
     onModulesChange: (Boolean) -> Unit,
+    onHideWarningsChange: (Boolean) -> Unit,
     onOpenAbout: () -> Unit,
 ) {
     val pager = rememberPagerState(pageCount = { 2 })
@@ -78,17 +80,19 @@ fun RootScreen(
                     listState = homeListState,
                     bottomInset = 20.dp,
                 ) { transformationSpec ->
-                    item {
-                        HomeNoticeBar(
-                            title = stringResource(R.string.notice_risk_title),
-                            detail = stringResource(R.string.notice_risk_body),
-                            additionalDetail = "",
-                            transformation = SurfaceTransformation(transformationSpec),
-                            modifier = listItem(transformationSpec, minListPadding = true),
-                        )
+                    if (!state.hideWarnings) {
+                        item {
+                            HomeNoticeBar(
+                                title = stringResource(R.string.notice_risk_title),
+                                detail = stringResource(R.string.notice_risk_body),
+                                additionalDetail = "",
+                                transformation = SurfaceTransformation(transformationSpec),
+                                modifier = listItem(transformationSpec, minListPadding = true),
+                            )
+                        }
                     }
                     if (
-                        state.hasPackageVisibility && state.suManagerPkg != null && !state.rooted &&
+                        !state.hideWarnings && state.hasPackageVisibility && state.suManagerPkg != null && !state.rooted &&
                         (state.rootAuthorizationPending || state.hookedNoRoot)
                     ) {
                         item {
@@ -142,7 +146,8 @@ fun RootScreen(
             }
             if (page == 1) {
                 RootSettingsPage(state, settingsListState, onPickSuManager, onOpenLog,
-                    onExpertModeChange, onAutorunChange, onAutoRebootChange, onModulesChange, onOpenAbout)
+                    onExpertModeChange, onAutorunChange, onAutoRebootChange, onModulesChange,
+                    onHideWarningsChange, onOpenAbout)
             }
         }
     }
@@ -158,13 +163,13 @@ private fun RootSettingsPage(
     onAutorunChange: (Boolean) -> Unit,
     onAutoRebootChange: (Boolean) -> Unit,
     onModulesChange: (Boolean) -> Unit,
+    onHideWarningsChange: (Boolean) -> Unit,
     onOpenAbout: () -> Unit,
 ) {
     WearScreenList(
         title = stringResource(R.string.settings_page),
         listState = settingsListState,
         bottomInset = 20.dp,
-        backToTop = true,
     ) { transformationSpec ->
         item {
             Button(
@@ -313,6 +318,22 @@ private fun RootSettingsPage(
                 contentPadding = WearLayout.cardPadding,
                 modifier = listItem(transformationSpec, minListPadding = true),
                 content = logContent,
+            )
+        }
+        item {
+            SwitchButton(
+                checked = state.hideWarnings,
+                onCheckedChange = onHideWarningsChange,
+                icon = {
+                    Icon(
+                        Icons.Filled.NotificationsOff,
+                        contentDescription = null,
+                        Modifier.size(ButtonDefaults.IconSize),
+                    )
+                },
+                label = { Text(stringResource(R.string.hide_warnings)) },
+                transformation = SurfaceTransformation(transformationSpec),
+                modifier = listItem(transformationSpec, minListPadding = true),
             )
         }
         item {

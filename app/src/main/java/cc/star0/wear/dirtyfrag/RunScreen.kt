@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -26,7 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.PriorityHigh
-import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableFloatStateOf
@@ -93,8 +91,6 @@ import kotlinx.coroutines.flow.first
 @Composable
 fun RunScreen(
     state: UiState,
-    onBack: () -> Unit,
-    onOpenManager: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberTransformingLazyColumnState()
@@ -127,18 +123,14 @@ fun RunScreen(
     RunPages(
         modifier = modifier,
         progress = { openLog ->
-            val progressListState = rememberTransformingLazyColumnState()
-            Box(
+            ScreenScaffold(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background),
-            ) {
-                RunScreenList(
-                    modifier = Modifier,
-                    onBack = onBack.takeUnless { state.running },
-                    listState = progressListState,
-                ) { spec, viewportHeight ->
-                    item(key = "progress") {
+                scrollIndicator = {},
+            ) { contentPadding ->
+                Box(Modifier.fillMaxSize()) {
+                    BoxWithConstraints(Modifier.fillMaxSize().padding(contentPadding)) {
                         val configuration = LocalConfiguration.current
                         val density = LocalDensity.current
                         val textMeasurer = rememberTextMeasurer()
@@ -149,67 +141,104 @@ fun RunScreen(
                             "cleanup" -> stringResource(R.string.run_step_phase_cleanup)
                             else -> ""
                         }
+                        val authorizationHint = if (pending && !state.running && !state.rooted) {
+                            stringResource(R.string.root_manager_authorization_hint)
+                        } else {
+                            ""
+                        }
                         val step = stringResource(R.string.run_step_short, state.runStep, UiState.RUN_STEPS)
                         val compact = configuration.screenWidthDp < 210
                         val contentInset = if (compact) 4.dp else 8.dp
                         val titleStyle = (if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium)
                             .copy(fontWeight = FontWeight.Bold)
                         val phaseStyle = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelMedium
+                        val hintStyle = MaterialTheme.typography.bodySmall
                         val stepStyle = titleStyle
-                        val sidePadding = (configuration.screenWidthDp * 0.14f).dp
+                        val sidePadding = maxWidth * 0.14f
                         val constraints = Constraints(maxWidth = with(density) {
-                            (configuration.screenWidthDp.dp - sidePadding * 2).roundToPx()
+                            (maxWidth - sidePadding * 2).roundToPx()
                         })
                         val titleHeight = textMeasurer.measure(title, titleStyle, maxLines = 2, constraints = constraints).size.height
                         val phaseHeight = if (phase.isEmpty()) 0 else textMeasurer.measure(phase, phaseStyle, maxLines = 2, constraints = constraints).size.height
                         val stepHeight = textMeasurer.measure(step, stepStyle, maxLines = 1, constraints = constraints).size.height
-                        val textHeight = with(density) { (titleHeight + phaseHeight + stepHeight).toDp() } + 4.dp * 4 + 48.dp
-                        val iconSize = minOf((configuration.screenWidthDp * 0.26f).dp, (viewportHeight - 16.dp - contentInset * 2 - textHeight).coerceAtLeast(32.dp))
+                        val hintHeight = if (authorizationHint.isEmpty()) 0 else textMeasurer.measure(authorizationHint, hintStyle, maxLines = 3, constraints = constraints).size.height
+                        val hintLineHeight = if (authorizationHint.isEmpty()) 0 else textMeasurer.measure(authorizationHint, hintStyle, maxLines = 1, constraints = constraints).size.height
+                        val textHeight = with(density) { (titleHeight + phaseHeight + stepHeight).toDp() }
+                        val gapCount = 3 + (if (phase.isEmpty()) 0 else 1) + (if (authorizationHint.isEmpty()) 0 else 1)
+                        // Prioritize progress and the log action, then fit the hint and decorative icon.
+                        val availableTextHeight = (maxHeight - contentInset * 2 - 48.dp - 4.dp * gapCount).coerceAtLeast(0.dp)
+                        val textScale = if (textHeight > 0.dp) (availableTextHeight / textHeight).coerceAtMost(1f) else 1f
+                        val remainingHeight = (availableTextHeight - textHeight).coerceAtLeast(0.dp)
+                        val visibleHintHeight = with(density) {
+                            minOf(hintHeight.toDp(), remainingHeight).takeIf { it >= hintLineHeight.toDp() } ?: 0.dp
+                        }
+                        val iconSize = minOf(maxWidth * 0.26f, remainingHeight - visibleHintHeight)
+                        val fittedTitleStyle = titleStyle.copy(
+                            fontSize = titleStyle.fontSize * textScale,
+                            lineHeight = titleStyle.lineHeight * textScale,
+                        )
+                        val fittedPhaseStyle = phaseStyle.copy(
+                            fontSize = phaseStyle.fontSize * textScale,
+                            lineHeight = phaseStyle.lineHeight * textScale,
+                        )
                         Column(
-                            modifier = Modifier.fillMaxWidth()
-                                .height(maxOf(viewportHeight - 16.dp, textHeight + iconSize + contentInset * 2))
+                            modifier = Modifier.fillMaxSize()
                                 .padding(horizontal = sidePadding, vertical = contentInset)
                                 .semantics { liveRegion = LiveRegionMode.Polite },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
                         ) {
-                            Box(
-                                modifier = Modifier.size(iconSize).background(
-                                    MaterialTheme.colorScheme.primaryContainer,
-                                    RoundedCornerShape(iconSize * 18f / 52f),
-                                ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(indicatorIcon, null, Modifier.size(iconSize * 0.55f), tint = indicatorColor)
+                            if (iconSize > 0.dp) {
+                                Box(
+                                    modifier = Modifier.size(iconSize).background(
+                                        MaterialTheme.colorScheme.primaryContainer,
+                                        RoundedCornerShape(iconSize * 18f / 52f),
+                                    ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(indicatorIcon, null, Modifier.size(iconSize * 0.55f), tint = indicatorColor)
+                                }
                             }
                             Text(
                                 text = title,
-                                style = titleStyle,
+                                modifier = Modifier.height(with(density) { titleHeight.toDp() } * textScale),
+                                style = fittedTitleStyle,
                                 color = indicatorColor,
                                 textAlign = TextAlign.Center,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            Box(Modifier.fillMaxWidth().height(with(density) { phaseHeight.toDp() }), contentAlignment = Alignment.Center) {
-                                if (phase.isNotEmpty()) {
-                                    Text(
-                                        text = phase,
-                                        style = phaseStyle,
-                                        color = MaterialTheme.colorScheme.onBackground,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
+                            if (phase.isNotEmpty()) {
+                                Text(
+                                    text = phase,
+                                    modifier = Modifier.height(with(density) { phaseHeight.toDp() } * textScale),
+                                    style = fittedPhaseStyle,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                             Text(
-                                text = stringResource(R.string.run_step_short, state.runStep, UiState.RUN_STEPS),
-                                style = stepStyle,
+                                text = step,
+                                modifier = Modifier.height(with(density) { stepHeight.toDp() } * textScale),
+                                style = fittedTitleStyle,
                                 fontWeight = FontWeight.Bold,
                                 color = indicatorColor,
                                 maxLines = 1,
                                 softWrap = false,
                             )
+                            if (visibleHintHeight > 0.dp) {
+                                Text(
+                                    text = authorizationHint,
+                                    modifier = Modifier.height(visibleHintHeight),
+                                    style = hintStyle,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                             Text(
                                 text = stringResource(R.string.run_view_log),
                                 color = MaterialTheme.colorScheme.primary,
@@ -228,36 +257,11 @@ fun RunScreen(
                             )
                         }
                     }
-
-                    if (pending && !state.running && !state.rooted) {
-                        item(key = "authorization-hint") {
-                            Text(
-                                text = stringResource(R.string.root_manager_authorization_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                textAlign = TextAlign.Center,
-                                modifier = listTextItem(spec).padding(horizontal = (LocalConfiguration.current.screenWidthDp * 0.14f).dp),
-                            )
-                        }
-                    }
-
-                    if (!state.running && (state.rooted || pending)) {
-                        item(key = "open-manager") {
-                            Button(
-                                onClick = onOpenManager,
-                                colors = ButtonDefaults.filledVariantButtonColors(),
-                                icon = { Icon(Icons.Rounded.Terminal, null, Modifier.size(ButtonDefaults.IconSize)) },
-                                modifier = listItem(spec, minListPadding = true),
-                                transformation = SurfaceTransformation(spec),
-                            ) { Text(stringResource(R.string.open_su_manager)) }
-                        }
-                    }
+                    RunEdgeProgressIndicator(
+                        progress = state.runStep.toFloat() / UiState.RUN_STEPS,
+                        indicatorColor = indicatorColor,
+                    )
                 }
-                RunEdgeProgressIndicator(
-                    progress = state.runStep.toFloat() / UiState.RUN_STEPS,
-                    indicatorColor = indicatorColor,
-                    listState = progressListState,
-                )
             }
         },
         log = { closeLog ->
@@ -402,7 +406,6 @@ private fun RunScreenList(
 private fun RunEdgeProgressIndicator(
     progress: Float,
     indicatorColor: Color,
-    listState: TransformingLazyColumnState,
 ) {
     val colors = ProgressIndicatorDefaults.colors(
         indicatorColor = indicatorColor,
@@ -410,18 +413,10 @@ private fun RunEdgeProgressIndicator(
     )
     val strokeWidth = CircularProgressIndicatorDefaults.smallStrokeWidth
     val round = LocalConfiguration.current.isScreenRound
-    val fadeDistance = with(LocalDensity.current) { 24.dp.toPx() }
     Spacer(
         Modifier.fillMaxSize()
             .padding(CircularProgressIndicatorDefaults.FullScreenPadding)
             .semantics { progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f) }
-            .graphicsLayer {
-                alpha = listState.layoutInfo.visibleItems.firstOrNull { it.index == 0 }?.let {
-                    val offsetFromCenter = it.offset + it.transformedHeight / 2f -
-                        listState.layoutInfo.viewportSize.height / 2f
-                    (1f + offsetFromCenter / fadeDistance).coerceIn(0f, 1f)
-                } ?: 0f
-            }
             .drawWithCache {
                 if (round) {
                     return@drawWithCache onDrawBehind {
