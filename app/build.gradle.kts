@@ -97,6 +97,7 @@ dependencies {
     implementation(composeBom)
 
     implementation(libs.material.color.utilities)
+    implementation(libs.zxing.core)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.wear.compose.material3)

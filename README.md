@@ -123,7 +123,22 @@ Release 开启 R8 代码压缩、混淆与资源压缩，使用 `proguard-androi
 
 ## 主机侧测试
 
-这些测试只验证选择与分类逻辑，不会加载内核模块，也不验证设备上的提权结果。
+这些测试验证选择与分类逻辑，以及链接二维码的编码和边距，不会加载内核模块，也不验证设备上的提权结果。
+
+### 关于页面链接二维码
+
+需要 JDK 和 ZXing Core 3.5.4 的 JAR（Gradle 构建会下载此依赖），不需要 Android 设备或模块文件：
+
+```sh
+zxing_jar="/path/to/core-3.5.4.jar"
+test_dir="$(mktemp -d)"
+javac --release 11 -cp "$zxing_jar" -d "$test_dir" \
+  app/src/main/java/cc/star0/wear/dirtyfrag/LinkQrCode.java \
+  tests/LinkQrCodeTest.java
+java -cp "$test_dir:$zxing_jar" cc.star0.wear.dirtyfrag.LinkQrCodeTest
+```
+
+测试会对三个关于页面链接在多种圆形与方形屏幕尺寸下生成图像并解码，检查与原始 URL 一致，且二维码边缘离屏幕至少两个二维码单位。屏幕亮度、常亮和浏览器错误提示仍需在设备上验证。
 
 ### 原生模块选择逻辑
 

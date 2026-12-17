@@ -1,5 +1,6 @@
 package cc.star0.wear.dirtyfrag
 
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -166,11 +167,18 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private fun openUrl(url: String) {
-        startActivity(
-            Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
+    private fun openUrl(url: String): Boolean {
+        return try {
+            startActivity(
+                Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
     }
 
     private fun openSuManager() {

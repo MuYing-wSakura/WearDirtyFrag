@@ -8,7 +8,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -17,7 +22,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.AlertDialog
+import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Icon
@@ -27,14 +36,33 @@ import androidx.wear.compose.material3.Text
 
 private const val ProjectUrl = "https://github.com/Star-ZER0/WearDirtyFrag"
 private const val AuthorUrl = "https://star0.cc"
+private const val ContributorUrl = "https://github.com/Hanhanawa"
 
 @Composable
 fun AboutScreen(
-    onOpenUrl: (String) -> Unit,
+    onOpenUrl: (String) -> Boolean,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    WearScreenList(stringResource(R.string.about), modifier, onBack = onBack) { spec ->
+    var showLinkError by rememberSaveable { mutableStateOf(false) }
+    var qrUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    val listState = rememberTransformingLazyColumnState()
+    val showQrCodeLabel = stringResource(R.string.show_qr_code)
+    val currentQrUrl = qrUrl
+    if (currentQrUrl != null) {
+        QrCodeScreen(
+            url = currentQrUrl,
+            onBack = { qrUrl = null },
+            modifier = modifier,
+        )
+        return
+    }
+    WearScreenList(
+        stringResource(R.string.about),
+        modifier,
+        onBack = onBack,
+        listState = listState,
+    ) { spec ->
         item(key = "app_icon") {
             Box(listTextItem(spec), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(80.dp).clip(CircleShape)) {
@@ -75,7 +103,9 @@ fun AboutScreen(
         item(key = "identity_gap") { Box(Modifier) }
         item(key = "github") {
             Button(
-                onClick = { onOpenUrl(ProjectUrl) },
+                onClick = { showLinkError = !onOpenUrl(ProjectUrl) },
+                onLongClick = { qrUrl = ProjectUrl },
+                onLongClickLabel = showQrCodeLabel,
                 colors = ButtonDefaults.filledTonalButtonColors(),
                 label = { Text(stringResource(R.string.github_project), maxLines = 1) },
                 secondaryLabel = { Text(stringResource(R.string.github_project_subtitle), maxLines = 2) },
@@ -87,7 +117,9 @@ fun AboutScreen(
         item(key = "author_gap") { Box(Modifier) }
         item(key = "author_chip") {
             Button(
-                onClick = { onOpenUrl(AuthorUrl) },
+                onClick = { showLinkError = !onOpenUrl(AuthorUrl) },
+                onLongClick = { qrUrl = AuthorUrl },
+                onLongClickLabel = showQrCodeLabel,
                 colors = ButtonDefaults.filledTonalButtonColors(),
                 label = { Text(stringResource(R.string.author_name), maxLines = 1) },
                 secondaryLabel = { Text(stringResource(R.string.author_homepage_subtitle), maxLines = 2) },
@@ -103,5 +135,70 @@ fun AboutScreen(
                 transformation = SurfaceTransformation(spec),
             )
         }
+        item(key = "link_hint") {
+            Text(
+                text = stringResource(R.string.about_link_hint),
+                modifier = listTextItem(spec),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+        item(key = "contributors_header") {
+            HomeSectionHeader(
+                title = stringResource(R.string.contributors),
+                modifier = listItem(spec),
+                transformation = SurfaceTransformation(spec),
+            )
+        }
+        item(key = "contributor_hanhanawa") {
+            Button(
+                onClick = { showLinkError = !onOpenUrl(ContributorUrl) },
+                onLongClick = { qrUrl = ContributorUrl },
+                onLongClickLabel = showQrCodeLabel,
+                colors = ButtonDefaults.filledTonalButtonColors(),
+                label = {
+                    Text(
+                        stringResource(R.string.contributor_hanhanawa_name),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                secondaryLabel = {
+                    Text(
+                        stringResource(R.string.contributor_hanhanawa_username),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                icon = {
+                    Image(
+                        painter = painterResource(R.drawable.hanhanawa),
+                        contentDescription = stringResource(R.string.contributor_avatar_description),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(ButtonDefaults.IconSize).clip(CircleShape),
+                    )
+                },
+                modifier = listItem(spec, minListPadding = true),
+                transformation = SurfaceTransformation(spec),
+            )
+        }
     }
+    AlertDialog(
+        visible = showLinkError,
+        onDismissRequest = { showLinkError = false },
+        icon = {
+            Icon(
+                Icons.Rounded.ErrorOutline,
+                null,
+                Modifier.size(ButtonDefaults.LargeIconSize),
+                tint = MaterialTheme.colorScheme.error,
+            )
+        },
+        title = { Text(stringResource(R.string.link_open_error_title)) },
+        text = { Text(stringResource(R.string.link_open_error_message)) },
+        edgeButton = {
+            AlertDialogDefaults.EdgeButton(onClick = { showLinkError = false })
+        },
+    )
 }

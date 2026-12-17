@@ -102,6 +102,15 @@
     <string name="author_homepage_subtitle" translatable="false">star0.cc</string>
     <string name="github_project">GitHub project</string>
     <string name="github_project_subtitle" translatable="false">Star-ZER0/WearDirtyFrag</string>
+    <string name="about_link_hint">Tap to open a link, hold to show its QR code</string>
+    <string name="show_qr_code">Show QR code</string>
+    <string name="qr_code_description">QR code for %1$s. Tap to return.</string>
+    <string name="link_open_error_title">Unable to open link</string>
+    <string name="link_open_error_message">No browser is available to open this link. Hold the link button to show a QR code and scan it with your phone.</string>
+    <string name="contributors">Contributors</string>
+    <string name="contributor_hanhanawa_name" translatable="false">Hanhanawa</string>
+    <string name="contributor_hanhanawa_username" translatable="false">@Hanhanawa</string>
+    <string name="contributor_avatar_description">Avatar of the contributor</string>
 
     <string name="run_settings">Run settings</string>
     <string name="run_step_short">%1$d / %2$d</string>

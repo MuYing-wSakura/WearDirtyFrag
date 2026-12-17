@@ -1,0 +1,91 @@
+package cc.star0.wear.dirtyfrag
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.view.WindowManager
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.wear.compose.material3.ScreenScaffold
+
+@Composable
+internal fun QrCodeScreen(
+    url: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val matrix = remember(url) { LinkQrCode.encode(url) }
+    val round = LocalConfiguration.current.isScreenRound
+    val context = LocalContext.current
+    val window = remember(context) { context.activity()?.window }
+    val description = stringResource(R.string.qr_code_description, url)
+    val backLabel = stringResource(R.string.back)
+    BackHandler(onBack = onBack)
+    DisposableEffect(window) {
+        val previousBrightness = window?.attributes?.screenBrightness
+            ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        val keptScreenOn = ((window?.attributes?.flags ?: 0) and
+            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0
+        window?.let {
+            val attributes = it.attributes
+            attributes.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
+            it.attributes = attributes
+            it.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        onDispose {
+            window?.let {
+                val attributes = it.attributes
+                attributes.screenBrightness = previousBrightness
+                it.attributes = attributes
+                if (!keptScreenOn) it.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+    }
+    ScreenScaffold(
+        modifier = modifier.fillMaxSize().background(Color.White),
+        timeText = {},
+        scrollIndicator = {},
+    ) {
+        // Draw whole modules at integer pixel coordinates without bitmap filtering.
+        Canvas(
+            Modifier.fillMaxSize().background(Color.White)
+                .clickable(onClickLabel = backLabel, onClick = onBack)
+                .semantics { contentDescription = description },
+        ) {
+            val layout = LinkQrCode.layout(size.width.toInt(), size.height.toInt(), matrix.width, round)
+            val unit = layout.unit.toFloat()
+            for (y in 0 until matrix.height) {
+                for (x in 0 until matrix.width) {
+                    if (matrix[x, y]) {
+                        drawRect(
+                            color = Color.Black,
+                            topLeft = Offset(layout.left + x * unit, layout.top + y * unit),
+                            size = Size(unit, unit),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun Context.activity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.activity()
+    else -> null
+}
