@@ -146,15 +146,6 @@ fun AboutScreen(
                 transformation = SurfaceTransformation(spec),
             )
         }
-        item(key = "link_hint") {
-            Text(
-                text = stringResource(R.string.about_link_hint),
-                modifier = listTextItem(spec),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        }
         item(key = "contributors_header") {
             HomeSectionHeader(
                 title = stringResource(R.string.contributors),
@@ -192,6 +183,15 @@ fun AboutScreen(
                 },
                 modifier = listItem(spec, minListPadding = true),
                 transformation = SurfaceTransformation(spec),
+            )
+        }
+        item(key = "link_hint") {
+            Text(
+                text = stringResource(R.string.about_link_hint),
+                modifier = listTextItem(spec),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
         }
     }
