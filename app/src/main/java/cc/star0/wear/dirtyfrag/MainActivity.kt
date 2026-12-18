@@ -195,8 +195,12 @@ class MainActivity : ComponentActivity() {
                         qrUrl = url
                         navController.navigate("about", "aboutQr")
                     },
+                    onShowTipCode = { navController.navigate("about", "aboutTip") },
                     onBack = { navController.popBackStack("about") },
                 )
+            }
+            entry("aboutTip") {
+                TipCodeScreen(onBack = { navController.popBackStack("aboutTip") })
             }
             entry("aboutQr") {
                 val url = qrUrl

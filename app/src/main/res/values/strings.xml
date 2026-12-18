@@ -97,11 +97,15 @@
     <string name="query_all_packages_denied">Could not list apps</string>
     <string name="about">About</string>
     <string name="about_app_version">%1$s (%2$d)</string>
+    <string name="author">Author</string>
     <string name="author_name" translatable="false">星澪Star_ZER0</string>
     <string name="author_avatar_description">Avatar of the author</string>
     <string name="author_homepage_subtitle" translatable="false">star0.cc</string>
     <string name="github_project">GitHub project</string>
     <string name="github_project_subtitle" translatable="false">Star-ZER0/WearDirtyFrag</string>
+    <string name="wechat_tip">WeChat appreciation code</string>
+    <string name="wechat_tip_subtitle">I am cute, please give me money</string>
+    <string name="wechat_tip_description">WeChat appreciation code. Tap to return.</string>
     <string name="about_link_hint">Tap to open a link, hold to show its QR code</string>
     <string name="show_qr_code">Show QR code</string>
     <string name="qr_code_description">QR code for %1$s. Tap to return.</string>

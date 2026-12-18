@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +43,7 @@ private const val ContributorUrl = "https://github.com/Hanhanawa"
 fun AboutScreen(
     onOpenUrl: (String) -> Boolean,
     onShowQrCode: (String) -> Unit,
+    onShowTipCode: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -105,7 +107,25 @@ fun AboutScreen(
                 transformation = SurfaceTransformation(spec),
             )
         }
+        item(key = "wechat_tip") {
+            Button(
+                onClick = onShowTipCode,
+                colors = ButtonDefaults.filledTonalButtonColors(),
+                label = { Text(stringResource(R.string.wechat_tip), maxLines = 1) },
+                secondaryLabel = { Text(stringResource(R.string.wechat_tip_subtitle), maxLines = 2) },
+                icon = { Icon(Icons.Rounded.Favorite, null, Modifier.size(ButtonDefaults.IconSize)) },
+                modifier = listItem(spec, minListPadding = true),
+                transformation = SurfaceTransformation(spec),
+            )
+        }
         item(key = "author_gap") { Box(Modifier) }
+        item(key = "author_header") {
+            HomeSectionHeader(
+                title = stringResource(R.string.author),
+                modifier = listItem(spec),
+                transformation = SurfaceTransformation(spec),
+            )
+        }
         item(key = "author_chip") {
             Button(
                 onClick = { showLinkError = !onOpenUrl(AuthorUrl) },

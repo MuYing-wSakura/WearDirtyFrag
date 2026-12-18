@@ -30,30 +30,9 @@ internal fun QrCodeScreen(
 ) {
     val matrix = remember(url) { LinkQrCode.encode(url) }
     val round = LocalConfiguration.current.isScreenRound
-    val context = LocalContext.current
-    val window = remember(context) { context.activity()?.window }
     val description = stringResource(R.string.qr_code_description, url)
     val backLabel = stringResource(R.string.back)
-    DisposableEffect(window) {
-        val previousBrightness = window?.attributes?.screenBrightness
-            ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-        val keptScreenOn = ((window?.attributes?.flags ?: 0) and
-            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0
-        window?.let {
-            val attributes = it.attributes
-            attributes.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
-            it.attributes = attributes
-            it.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
-        onDispose {
-            window?.let {
-                val attributes = it.attributes
-                attributes.screenBrightness = previousBrightness
-                it.attributes = attributes
-                if (!keptScreenOn) it.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            }
-        }
-    }
+    KeepScreenBrightEffect()
     ScreenScaffold(
         modifier = modifier.fillMaxSize().background(Color.White),
         timeText = {},
@@ -77,6 +56,32 @@ internal fun QrCodeScreen(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun KeepScreenBrightEffect() {
+    val context = LocalContext.current
+    val window = remember(context) { context.activity()?.window }
+    DisposableEffect(window) {
+        val previousBrightness = window?.attributes?.screenBrightness
+            ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        val keptScreenOn = ((window?.attributes?.flags ?: 0) and
+            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0
+        window?.let {
+            val attributes = it.attributes
+            attributes.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
+            it.attributes = attributes
+            it.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        onDispose {
+            window?.let {
+                val attributes = it.attributes
+                attributes.screenBrightness = previousBrightness
+                it.attributes = attributes
+                if (!keptScreenOn) it.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
         }
     }
