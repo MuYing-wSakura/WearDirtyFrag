@@ -2,22 +2,23 @@ package cc.star0.wear.dirtyfrag
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.wear.compose.material3.AlertDialogContent
+import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
-import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.RadioButton
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.RadioButton
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
@@ -30,48 +31,57 @@ fun SuManagerDialog(
     onConfirm: (SuManagerEntry?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var pendingPkg by remember { mutableStateOf(selectedPkg) }
+    var pendingPkg by rememberSaveable { mutableStateOf(selectedPkg) }
     LaunchedEffect(visible, selectedPkg) {
         if (visible) pendingPkg = selectedPkg
     }
 
     val spec = rememberTransformationSpec()
-    SystemBackDialog(
-        visible = visible,
-        onDismissRequest = onDismiss,
-    ) {
-        AlertDialogContent(
+    val iconSlot: @Composable () -> Unit = {
+        Icon(
+            imageVector = Icons.Rounded.Terminal,
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.LargeIconSize),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+    }
+    val titleSlot: @Composable () -> Unit = { Text(stringResource(R.string.su_manager)) }
+
+    if (managers.isEmpty()) {
+        AlertDialog(
+            visible = visible,
+            onDismissRequest = onDismiss,
             transformationSpec = spec,
-            verticalArrangement = HomeDialogVerticalArrangement,
-            contentPadding = homeDialogContentPadding(),
-            icon = {
-                Icon(
-                    Icons.Filled.Terminal,
-                    contentDescription = null,
-                    Modifier.size(ButtonDefaults.LargeIconSize),
-                    tint = MaterialTheme.colorScheme.primary,
+            icon = iconSlot,
+            title = titleSlot,
+            text = {
+                Text(
+                    text = stringResource(R.string.su_manager_not_found),
+                    textAlign = TextAlign.Center,
                 )
             },
-            title = { Text(stringResource(R.string.su_manager)) },
+            edgeButton = { AlertDialogDefaults.EdgeButton(onClick = onDismiss) },
+        )
+    } else {
+        AlertDialog(
+            visible = visible,
+            onDismissRequest = onDismiss,
+            transformationSpec = spec,
+            icon = iconSlot,
+            title = titleSlot,
             dismissButton = { AlertDialogDefaults.DismissButton(onClick = onDismiss) },
             confirmButton = {
-                AlertDialogDefaults.ConfirmButton(onClick = {
-                    onConfirm(managers.firstOrNull { it.packageName == pendingPkg })
-                })
+                AlertDialogDefaults.ConfirmButton(
+                    onClick = {
+                        onConfirm(managers.firstOrNull { it.packageName == pendingPkg })
+                    },
+                )
             },
         ) {
-            if (managers.isEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(R.string.su_manager_not_found),
-                        modifier = listItem(spec),
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            items(managers.size) { index ->
+            items(
+                count = managers.size,
+                key = { index -> managers[index].packageName },
+            ) { index ->
                 val entry = managers[index]
                 val selected = entry.packageName == pendingPkg
                 RadioButton(
@@ -79,9 +89,15 @@ fun SuManagerDialog(
                     onSelect = { pendingPkg = entry.packageName },
                     icon = { ManagerIcon(entry.icon, Modifier.size(ButtonDefaults.IconSize)) },
                     label = { Text(entry.label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                    secondaryLabel = { Text(entry.packageName) },
+                    secondaryLabel = {
+                        Text(
+                            text = entry.packageName,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     transformation = SurfaceTransformation(spec),
-                    modifier = listItem(spec, minListPadding = true),
+                    modifier = buttonListItem(spec),
                 )
             }
         }

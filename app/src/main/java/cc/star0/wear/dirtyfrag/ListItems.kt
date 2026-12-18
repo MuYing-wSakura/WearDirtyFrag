@@ -4,73 +4,70 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalScrollCaptureInProgress
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.wear.compose.foundation.LocalReduceMotion
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
-import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
-import androidx.wear.compose.material3.lazy.ResponsiveTransformationSpec
-import androidx.wear.compose.material3.lazy.TransformationVariableSpec
 import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.CardDefaults
 import androidx.wear.compose.material3.EdgeButton
-import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.Icon
-import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.ListHeaderDefaults
+import androidx.wear.compose.material3.LocalTextStyle
+import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
-import androidx.wear.compose.material3.lazy.rememberTransformationSpec
-import kotlinx.coroutines.launch
 import androidx.wear.compose.material3.lazy.TransformationSpec
+import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 
 @Composable
 internal fun TransformingLazyColumnItemScope.listItem(
     spec: TransformationSpec,
-    minListPadding: Boolean = false,
+    minVerticalPadding: Dp? = null,
 ): Modifier {
     val transformed = Modifier.transformedHeight(this, spec)
-    val padded = if (minListPadding) {
-        transformed.minimumVerticalContentPadding(
-            ButtonDefaults.minimumVerticalListContentPadding,
-        )
+    val padded = if (minVerticalPadding != null) {
+        transformed.minimumVerticalContentPadding(minVerticalPadding)
     } else {
         transformed
     }
@@ -78,14 +75,60 @@ internal fun TransformingLazyColumnItemScope.listItem(
 }
 
 @Composable
-fun ManagerIcon(drawable: Drawable?, modifier: Modifier = Modifier) {
+internal fun TransformingLazyColumnItemScope.buttonListItem(spec: TransformationSpec): Modifier =
+    listItem(spec, ButtonDefaults.minimumVerticalListContentPadding)
+
+@Composable
+internal fun TransformingLazyColumnItemScope.cardListItem(spec: TransformationSpec): Modifier =
+    listItem(spec, CardDefaults.minimumVerticalListContentPadding)
+
+@Composable
+internal fun TransformingLazyColumnItemScope.listTextItem(spec: TransformationSpec): Modifier =
+    listItem(spec).graphicsLayer {
+        with(spec) {
+            applyContainerTransformation(scrollProgress)
+            applyContentTransformation(scrollProgress)
+        }
+    }
+
+@Composable
+internal fun WearMarqueeText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    style: TextStyle = LocalTextStyle.current,
+    maxLines: Int = 1,
+) {
+    val reduceMotion = LocalReduceMotion.current
+    val marqueeModifier = if (!reduceMotion && maxLines == 1) {
+        Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+    } else {
+        Modifier
+    }
+    Text(
+        text = text,
+        modifier = modifier.then(marqueeModifier),
+        color = color,
+        style = style,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+fun ManagerIcon(
+    drawable: Drawable?,
+    modifier: Modifier = Modifier,
+    iconSize: Dp = ButtonDefaults.IconSize,
+) {
     if (drawable == null) return
-    val bitmap = remember(drawable) {
-        val size = 64
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val sizePx = with(LocalDensity.current) { iconSize.roundToPx().coerceAtLeast(1) }
+    val bitmap = remember(drawable, sizePx) {
+        val copy = drawable.constantState?.newDrawable()?.mutate() ?: drawable.mutate()
+        val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        drawable.setBounds(0, 0, size, size)
-        drawable.draw(canvas)
+        copy.setBounds(0, 0, sizePx, sizePx)
+        copy.draw(canvas)
         bmp.asImageBitmap()
     }
     Image(
@@ -100,116 +143,118 @@ internal fun WearScreenList(
     title: String,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
-    backToTop: Boolean = false,
     listState: TransformingLazyColumnState = rememberTransformingLazyColumnState(),
-    timeText: (@Composable () -> Unit)? = null,
     bottomInset: Dp = 0.dp,
     content: TransformingLazyColumnScope.(TransformationSpec) -> Unit,
 ) {
-    val spec = rememberWearTransformationSpec()
-    val configuration = LocalConfiguration.current
-    val density = LocalDensity.current
-    val fling = ScrollableDefaults.flingBehavior()
-    val behavior = RotaryScrollableDefaults.behavior(listState, fling)
-    // The 1.7.2 factory also creates a new accumulator on every call.
-    // Keep crown scroll animations alive across recompositions.
-    val rotaryBehavior = remember(listState, fling, density, configuration) { behavior }
-    val scope = rememberCoroutineScope()
-    val hasFooter = onBack != null || backToTop
-    val footerIcon = if (backToTop) Icons.Rounded.VerticalAlignTop else Icons.AutoMirrored.Rounded.ArrowBack
-    val footerLabel = stringResource(if (backToTop) R.string.back_to_top else R.string.back)
-    val footerAction: () -> Unit = {
-        if (backToTop) scope.launch { listState.animateScrollToItem(0) }
-        if (!backToTop) onBack?.invoke()
-    }
-    val footerEnabled = !backToTop || listState.canScrollBackward
-    val round = configuration.isScreenRound
+    val spec = rememberTransformationSpec()
+    val backLabel = stringResource(R.string.back)
     val layoutDirection = LocalLayoutDirection.current
-    val listContent: @Composable (PaddingValues) -> Unit = { contentPadding ->
-        TransformingLazyColumn(
-            state = listState,
-            flingBehavior = fling,
-            rotaryScrollableBehavior = rotaryBehavior,
-            contentPadding = PaddingValues(
+
+    val listBody: @Composable BoxScope.(PaddingValues) -> Unit = { contentPadding ->
+        val effectivePadding = if (bottomInset > 0.dp && onBack == null) {
+            PaddingValues(
                 start = contentPadding.calculateStartPadding(layoutDirection),
                 end = contentPadding.calculateEndPadding(layoutDirection),
                 top = contentPadding.calculateTopPadding(),
-                bottom = contentPadding.calculateBottomPadding() + if (round && hasFooter) 0.dp else bottomInset,
-            ),
+                bottom = contentPadding.calculateBottomPadding() + bottomInset,
+            )
+        } else {
+            contentPadding
+        }
+        TransformingLazyColumn(
+            state = listState,
+            contentPadding = effectivePadding,
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(WearLayout.itemSpacing),
         ) {
             item(key = "page-header") { PageHeader(title, spec) }
             content(spec)
-            if (!round && hasFooter) {
-                item(key = "page-back") {
-                    Button(
-                        colors = ButtonDefaults.filledVariantButtonColors(),
-                        onClick = footerAction,
-                        enabled = footerEnabled,
-                        icon = { Icon(footerIcon, contentDescription = null) },
-                        modifier = listItem(spec, minListPadding = true),
-                        transformation = SurfaceTransformation(spec),
-                    ) { Text(footerLabel) }
-                }
-            }
         }
     }
-    if (round && hasFooter) {
+
+    val indicator: @Composable BoxScope.() -> Unit = {
+        if (!LocalScrollCaptureInProgress.current) {
+            ScrollIndicator(listState)
+        }
+    }
+
+    if (onBack != null) {
         ScreenScaffold(
             scrollState = listState,
             modifier = modifier,
-            timeText = timeText,
-            scrollIndicator = { if (!LocalScrollCaptureInProgress.current) ScrollIndicator(listState) },
+            scrollIndicator = indicator,
             edgeButton = {
                 EdgeButton(
-                    onClick = footerAction,
-                    enabled = footerEnabled,
-                    modifier = Modifier.padding(bottom = bottomInset).scrollable(
+                    onClick = onBack,
+                    modifier = Modifier.scrollable(
                         listState,
                         orientation = Orientation.Vertical,
                         reverseDirection = true,
                         overscrollEffect = rememberOverscrollEffect(),
                     ),
-                ) { Icon(footerIcon, contentDescription = footerLabel) }
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = backLabel,
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                    )
+                }
             },
-        ) { listContent(it) }
-        return
+            content = listBody,
+        )
+    } else {
+        ScreenScaffold(
+            scrollState = listState,
+            modifier = modifier,
+            scrollIndicator = indicator,
+            content = listBody,
+        )
     }
-    ScreenScaffold(
-        scrollState = listState,
-        modifier = modifier,
-        timeText = timeText,
-        scrollIndicator = { if (!LocalScrollCaptureInProgress.current) ScrollIndicator(listState) },
-    ) { listContent(it) }
 }
 
 @Composable
 private fun TransformingLazyColumnItemScope.PageHeader(title: String, spec: TransformationSpec) {
-    val side = maxOf(14.dp, (LocalConfiguration.current.screenWidthDp * 0.073f).dp)
     ListHeader(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
             .transformedHeight(this, spec)
-            .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
-        contentPadding = PaddingValues(
-            start = side,
-            end = side,
-            top = ListHeaderDefaults.ContentPadding.calculateTopPadding(),
-            bottom = ListHeaderDefaults.ContentPadding.calculateBottomPadding(),
-        ),
+            .minimumVerticalContentPadding(
+                ListHeaderDefaults.minimumTopListContentPadding,
+                ListHeaderDefaults.minimumBottomListContentPadding,
+            ),
         transformation = SurfaceTransformation(spec),
-    ) { Text(title, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+    ) {
+        Text(
+            text = title,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
-@Composable
-internal fun TransformingLazyColumnItemScope.listTextItem(spec: TransformationSpec): Modifier =
-    listItem(spec).graphicsLayer {
-        with(spec) {
-            applyContainerTransformation(scrollProgress)
-            applyContentTransformation(scrollProgress)
-        }
+internal fun TransformingLazyColumnScope.logLineItems(
+    lines: List<LogLine>,
+    spec: TransformationSpec,
+) {
+    items(
+        count = lines.size,
+        key = { index -> "log-$index-${lines[index].header}-${lines[index].text.hashCode()}" },
+    ) { index ->
+        val line = lines[index]
+        Text(
+            text = line.text,
+            color = if (line.header) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = if (line.header) MaterialTheme.typography.labelMedium
+            else MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace,
+            modifier = listTextItem(spec).padding(horizontal = WearLayout.sectionPadding),
+        )
     }
+}
 
 @Composable
 internal fun LogEmptyState() {
@@ -230,21 +275,3 @@ internal fun LogEmptyState() {
         )
     }
 }
-
-@Composable
-internal fun rememberWearTransformationSpec(): TransformationSpec {
-    if (LocalConfiguration.current.isScreenRound) return rememberTransformationSpec()
-    return rememberTransformationSpec(SquareSmallScreenSpec, SquareLargeScreenSpec)
-}
-
-private val SquareItemSpec = TransformationVariableSpec(1f)
-private val SquareSmallScreenSpec = ResponsiveTransformationSpec.smallScreen(
-    containerAlpha = SquareItemSpec,
-    contentAlpha = SquareItemSpec,
-    scale = SquareItemSpec,
-)
-private val SquareLargeScreenSpec = ResponsiveTransformationSpec.largeScreen(
-    containerAlpha = SquareItemSpec,
-    contentAlpha = SquareItemSpec,
-    scale = SquareItemSpec,
-)

@@ -1,41 +1,56 @@
 package cc.star0.wear.dirtyfrag
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.toMutableStateList
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
 
-internal class LogNavigation(initialRoutes: List<String> = listOf("root")) {
-    private val routes = initialRoutes.toMutableStateList()
+@Serializable
+internal sealed interface AppRoute : NavKey {
+    @Serializable
+    data object Root : AppRoute
 
-    val backStack: List<String>
-        get() = routes
+    @Serializable
+    data object RunProgress : AppRoute
 
-    fun navigate(from: String, to: String) {
-        if (routes.last() != from) return
-        routes.add(to)
-    }
+    @Serializable
+    data object RunLog : AppRoute
 
-    fun popBackStack(from: String) {
-        if (routes.size == 1 || routes.last() != from) return
-        routes.removeAt(routes.lastIndex)
-    }
+    @Serializable
+    data object Log : AppRoute
 
-    fun popToRoot() {
-        while (routes.size > 1) {
-            routes.removeAt(routes.lastIndex)
-        }
-    }
+    @Serializable
+    data object LogMenu : AppRoute
 
-    companion object {
-        val Saver = listSaver<LogNavigation, String>(
-            save = { it.backStack.toList() },
-            restore = { LogNavigation(it) },
-        )
+    @Serializable
+    data object About : AppRoute
+
+    @Serializable
+    data object AboutTip : AppRoute
+
+    @Serializable
+    data class AboutQr(val url: String) : AppRoute
+}
+
+internal fun NavBackStack<NavKey>.navigateFrom(from: NavKey, to: NavKey) {
+    if (lastOrNull() != from) return
+    add(to)
+}
+
+internal fun NavBackStack<NavKey>.navigateToRunProgress() {
+    when (lastOrNull()) {
+        AppRoute.RunProgress, AppRoute.RunLog -> return
+        else -> add(AppRoute.RunProgress)
     }
 }
 
-@Composable
-internal fun rememberLogNavigation() = rememberSaveable(saver = LogNavigation.Saver) {
-    LogNavigation()
+internal fun NavBackStack<NavKey>.popFrom(from: NavKey? = null) {
+    if (size <= 1) return
+    if (from != null && lastOrNull() != from) return
+    removeLastOrNull()
+}
+
+internal fun NavBackStack<NavKey>.popToRoot() {
+    while (size > 1) {
+        removeLastOrNull()
+    }
 }

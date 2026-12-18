@@ -3,7 +3,7 @@ package cc.star0.wear.dirtyfrag
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.wear.compose.material3.SurfaceTransformation
@@ -20,8 +20,8 @@ fun StatusCard(
     transformation: SurfaceTransformation? = null,
 ) {
     val status = homeStatusModel(state)
-    val dialog = homeStatusDialogModel(state)
-    var dialogVisible by remember(status.kind) { mutableStateOf(false) }
+    val dialog = homeStatusDialogModel(status)
+    var dialogVisible by rememberSaveable(status.kind) { mutableStateOf(false) }
     HomeStatusBar(
         model = status,
         onClick = {
@@ -31,7 +31,6 @@ fun StatusCard(
                 HomeStatusKind.AuthPending -> if (state.hideWarnings) onOpenManager() else dialogVisible = true
                 HomeStatusKind.Ready, HomeStatusKind.Unverified ->
                     if (state.hideWarnings) onRunConfirmed() else dialogVisible = true
-                HomeStatusKind.RebootRequired -> if (!state.hideWarnings) dialogVisible = true
                 else -> dialogVisible = true
             }
         },
