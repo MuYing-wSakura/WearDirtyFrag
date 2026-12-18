@@ -30,7 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.ConfirmationDialogDefaults
-import androidx.wear.compose.material3.SuccessConfirmationDialog
+import androidx.wear.compose.material3.SuccessConfirmationDialogContent
 import androidx.wear.compose.material3.confirmationDialogCurvedText
 import java.io.File
 import java.util.concurrent.Executors
@@ -101,11 +101,15 @@ class MainActivity : ComponentActivity() {
 
         val runSuccessText = stringResource(R.string.run_success_confirmation)
         val curvedTextStyle = ConfirmationDialogDefaults.curvedTextStyle
-        SuccessConfirmationDialog(
+        SystemBackDialog(
             visible = showRunSuccessDialog,
             onDismissRequest = { dismissRunSuccess() },
-            curvedText = { confirmationDialogCurvedText(runSuccessText, curvedTextStyle) },
-        )
+            durationMillis = ConfirmationDialogDefaults.DurationMillis,
+        ) {
+            SuccessConfirmationDialogContent(
+                curvedText = { confirmationDialogCurvedText(runSuccessText, curvedTextStyle) },
+            )
+        }
     }
 
     private fun dismissRunSuccess() {

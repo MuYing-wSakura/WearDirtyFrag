@@ -15,7 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.wear.compose.material3.AlertDialog
+import androidx.wear.compose.material3.AlertDialogContent
 import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
@@ -117,34 +117,37 @@ fun LogMenuScreen(
             }
         }
     }
-    AlertDialog(
+    SystemBackDialog(
         visible = showLogPicker,
         onDismissRequest = { showLogPicker = false },
-        transformationSpec = transformationSpec,
-        title = { Text(stringResource(R.string.select_recent_log)) },
-        confirmButton = {
-            AlertDialogDefaults.ConfirmButton(
-                onClick = {
-                    val selected = pendingLogFileName
-                        ?.takeIf { it in logFileNames }
-                    showLogPicker = false
-                    selected?.let(onSelectLog)
-                },
-            )
-        },
-        dismissButton = {
-            AlertDialogDefaults.DismissButton(onClick = { showLogPicker = false })
-        },
     ) {
-        items(logFileNames.size) { index ->
-            val fileName = logFileNames[index]
-            RadioButton(
-                selected = pendingLogFileName == fileName,
-                onSelect = { pendingLogFileName = fileName },
-                modifier = listItem(transformationSpec, minListPadding = true),
-                transformation = SurfaceTransformation(transformationSpec),
-                label = { Text(fileName) },
-            )
+        AlertDialogContent(
+            transformationSpec = transformationSpec,
+            title = { Text(stringResource(R.string.select_recent_log)) },
+            confirmButton = {
+                AlertDialogDefaults.ConfirmButton(
+                    onClick = {
+                        val selected = pendingLogFileName
+                            ?.takeIf { it in logFileNames }
+                        showLogPicker = false
+                        selected?.let(onSelectLog)
+                    },
+                )
+            },
+            dismissButton = {
+                AlertDialogDefaults.DismissButton(onClick = { showLogPicker = false })
+            },
+        ) {
+            items(logFileNames.size) { index ->
+                val fileName = logFileNames[index]
+                RadioButton(
+                    selected = pendingLogFileName == fileName,
+                    onSelect = { pendingLogFileName = fileName },
+                    modifier = listItem(transformationSpec, minListPadding = true),
+                    transformation = SurfaceTransformation(transformationSpec),
+                    label = { Text(fileName) },
+                )
+            }
         }
     }
 }

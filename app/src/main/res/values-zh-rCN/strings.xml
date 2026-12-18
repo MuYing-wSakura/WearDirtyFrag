@@ -101,7 +101,7 @@
     <string name="about_link_hint">单击打开链接，长按显示二维码</string>
     <string name="show_qr_code">显示二维码</string>
     <string name="qr_code_description">%1$s 的二维码，单击返回。</string>
-    <string name="link_open_error_message">未找到可用浏览器\n长按链接显示二维码</string>
+    <string name="link_open_error_message">未找到可用浏览器\n长按按钮显示二维码</string>
     <string name="contributors">贡献者</string>
     <string name="contributor_hanhanawa_name" translatable="false">Hanhanawa</string>
     <string name="contributor_hanhanawa_username" translatable="false">@Hanhanawa</string>

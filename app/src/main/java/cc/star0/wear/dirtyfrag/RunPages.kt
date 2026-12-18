@@ -44,7 +44,7 @@ internal fun RunPages(
         modifier = modifier,
         backStack = navigation.backStack,
         onBack = { navigation.backFrom(currentPage) },
-        sceneStrategies = listOf(rememberSwipeDismissableSceneStrategy()),
+        sceneStrategies = listOf(rememberSwipeDismissableSceneStrategy(isUserSwipeEnabled = false)),
         entryProvider = entryProvider<String> {
             entry("progress") { progress(navigation::openLog) }
             entry("log") { log(closeLog) }

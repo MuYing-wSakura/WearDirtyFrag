@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.ConfirmationDialog
+import androidx.wear.compose.material3.ConfirmationDialogContent
 import androidx.wear.compose.material3.ConfirmationDialogDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
@@ -175,16 +175,20 @@ fun AboutScreen(
             )
         }
     }
-    ConfirmationDialog(
+    SystemBackDialog(
         visible = showLinkError,
         onDismissRequest = { showLinkError = false },
-        colors = ConfirmationDialogDefaults.failureColors(),
-        text = { Text(stringResource(R.string.link_open_error_message)) },
+        durationMillis = ConfirmationDialogDefaults.DurationMillis,
     ) {
-        Icon(
-            imageVector = Icons.Rounded.ErrorOutline,
-            contentDescription = null,
-            modifier = Modifier.size(ConfirmationDialogDefaults.SmallIconSize),
-        )
+        ConfirmationDialogContent(
+            colors = ConfirmationDialogDefaults.failureColors(),
+            text = { Text(stringResource(R.string.link_open_error_message)) },
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.ErrorOutline,
+                contentDescription = null,
+                modifier = Modifier.size(ConfirmationDialogDefaults.SmallIconSize),
+            )
+        }
     }
 }

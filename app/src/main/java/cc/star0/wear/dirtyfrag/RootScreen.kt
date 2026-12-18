@@ -37,7 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.wear.compose.material3.AlertDialog
+import androidx.wear.compose.material3.AlertDialogContent
 import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
@@ -313,28 +313,31 @@ private fun RootSettingsPage(
             )
         }
     }
-    AlertDialog(
+    SystemBackDialog(
         visible = showHideWarningsConfirmation,
         onDismissRequest = { showHideWarningsConfirmation = false },
-        icon = {
-            Icon(Icons.Rounded.Warning, null, Modifier.size(ButtonDefaults.LargeIconSize))
-        },
-        title = { Text(stringResource(R.string.notice_risk_title)) },
-        text = { Text(stringResource(R.string.hide_warnings_confirmation)) },
-        confirmButton = {
-            AlertDialogDefaults.ConfirmButton(
-                onClick = {
-                    showHideWarningsConfirmation = false
-                    onHideWarningsChange(true)
-                },
-            )
-        },
-        dismissButton = {
-            AlertDialogDefaults.DismissButton(
-                onClick = { showHideWarningsConfirmation = false },
-            )
-        },
-    )
+    ) {
+        AlertDialogContent(
+            icon = {
+                Icon(Icons.Rounded.Warning, null, Modifier.size(ButtonDefaults.LargeIconSize))
+            },
+            title = { Text(stringResource(R.string.notice_risk_title)) },
+            text = { Text(stringResource(R.string.hide_warnings_confirmation)) },
+            confirmButton = {
+                AlertDialogDefaults.ConfirmButton(
+                    onClick = {
+                        showHideWarningsConfirmation = false
+                        onHideWarningsChange(true)
+                    },
+                )
+            },
+            dismissButton = {
+                AlertDialogDefaults.DismissButton(
+                    onClick = { showHideWarningsConfirmation = false },
+                )
+            },
+        )
+    }
 }
 
 @Composable

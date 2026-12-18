@@ -12,7 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.wear.compose.material3.AlertDialog
+import androidx.wear.compose.material3.AlertDialogContent
 import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ButtonDefaults
@@ -36,51 +36,54 @@ fun SuManagerDialog(
     }
 
     val spec = rememberTransformationSpec()
-    AlertDialog(
+    SystemBackDialog(
         visible = visible,
         onDismissRequest = onDismiss,
-        transformationSpec = spec,
-        verticalArrangement = HomeDialogVerticalArrangement,
-        contentPadding = homeDialogContentPadding(),
-        icon = {
-            Icon(
-                Icons.Filled.Terminal,
-                contentDescription = null,
-                Modifier.size(ButtonDefaults.LargeIconSize),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        },
-        title = { Text(stringResource(R.string.su_manager)) },
-        dismissButton = { AlertDialogDefaults.DismissButton(onClick = onDismiss) },
-        confirmButton = {
-            AlertDialogDefaults.ConfirmButton(onClick = {
-                onConfirm(managers.firstOrNull { it.packageName == pendingPkg })
-            })
-        },
     ) {
-        if (managers.isEmpty()) {
-            item {
-                Text(
-                    text = stringResource(R.string.su_manager_not_found),
-                    modifier = listItem(spec),
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
+        AlertDialogContent(
+            transformationSpec = spec,
+            verticalArrangement = HomeDialogVerticalArrangement,
+            contentPadding = homeDialogContentPadding(),
+            icon = {
+                Icon(
+                    Icons.Filled.Terminal,
+                    contentDescription = null,
+                    Modifier.size(ButtonDefaults.LargeIconSize),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            },
+            title = { Text(stringResource(R.string.su_manager)) },
+            dismissButton = { AlertDialogDefaults.DismissButton(onClick = onDismiss) },
+            confirmButton = {
+                AlertDialogDefaults.ConfirmButton(onClick = {
+                    onConfirm(managers.firstOrNull { it.packageName == pendingPkg })
+                })
+            },
+        ) {
+            if (managers.isEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.su_manager_not_found),
+                        modifier = listItem(spec),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            items(managers.size) { index ->
+                val entry = managers[index]
+                val selected = entry.packageName == pendingPkg
+                RadioButton(
+                    selected = selected,
+                    onSelect = { pendingPkg = entry.packageName },
+                    icon = { ManagerIcon(entry.icon, Modifier.size(ButtonDefaults.IconSize)) },
+                    label = { Text(entry.label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                    secondaryLabel = { Text(entry.packageName) },
+                    transformation = SurfaceTransformation(spec),
+                    modifier = listItem(spec, minListPadding = true),
                 )
             }
-        }
-        items(managers.size) { index ->
-            val entry = managers[index]
-            val selected = entry.packageName == pendingPkg
-            RadioButton(
-                selected = selected,
-                onSelect = { pendingPkg = entry.packageName },
-                icon = { ManagerIcon(entry.icon, Modifier.size(ButtonDefaults.IconSize)) },
-                label = { Text(entry.label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                secondaryLabel = { Text(entry.packageName) },
-                transformation = SurfaceTransformation(spec),
-                modifier = listItem(spec, minListPadding = true),
-            )
         }
     }
 }

@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.LocalReduceMotion
-import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogContent
 import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.Button
@@ -394,31 +393,8 @@ internal fun HomeStatusDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    if (!visible) return
-    val slots = homeStatusDialogSlots(dialog, onConfirm, onDismiss)
-    if (dialog.hasActions) {
-        AlertDialog(
-            visible = true,
-            onDismissRequest = onDismiss,
-            verticalArrangement = HomeDialogVerticalArrangement,
-            contentPadding = homeDialogContentPadding(),
-            title = slots.title,
-            icon = slots.icon,
-            text = slots.text,
-            confirmButton = slots.confirmButton,
-            dismissButton = slots.dismissButton,
-        )
-    } else {
-        AlertDialog(
-            visible = true,
-            onDismissRequest = onDismiss,
-            verticalArrangement = HomeDialogVerticalArrangement,
-            contentPadding = homeDialogContentPadding(edgeButton = true),
-            title = slots.title,
-            icon = slots.icon,
-            text = slots.text,
-            edgeButton = slots.edgeButton,
-        )
+    SystemBackDialog(visible = visible, onDismissRequest = onDismiss) {
+        HomeStatusDialogContent(dialog, onConfirm, onDismiss)
     }
 }
 
