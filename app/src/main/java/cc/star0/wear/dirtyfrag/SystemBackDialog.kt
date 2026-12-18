@@ -1,5 +1,6 @@
 package cc.star0.wear.dirtyfrag
 
+import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
@@ -11,12 +12,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.wear.compose.foundation.LocalReduceMotion
 import androidx.wear.compose.material3.MaterialTheme
 import kotlinx.coroutines.delay
@@ -54,6 +58,13 @@ internal fun SystemBackDialog(
             usePlatformDefaultWidth = false,
         ),
     ) {
+        val view = LocalView.current
+        SideEffect {
+            val window = (view.parent as? DialogWindowProvider)?.window
+            // Compose owns the full-screen transition; a platform dim layer would outlive its fade.
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            window?.setWindowAnimations(0)
+        }
         AnimatedVisibility(
             visibleState = visibility,
             enter = if (reduceMotion) fadeIn() else fadeIn() + scaleIn(initialScale = 0.9f),
