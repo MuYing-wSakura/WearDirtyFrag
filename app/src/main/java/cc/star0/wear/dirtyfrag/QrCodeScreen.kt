@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.WindowManager
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,7 +34,6 @@ internal fun QrCodeScreen(
     val window = remember(context) { context.activity()?.window }
     val description = stringResource(R.string.qr_code_description, url)
     val backLabel = stringResource(R.string.back)
-    BackHandler(onBack = onBack)
     DisposableEffect(window) {
         val previousBrightness = window?.attributes?.screenBrightness
             ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE

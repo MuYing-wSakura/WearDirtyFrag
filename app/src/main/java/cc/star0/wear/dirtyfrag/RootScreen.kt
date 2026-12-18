@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -61,8 +62,16 @@ fun RootScreen(
     onModulesChange: (Boolean) -> Unit,
     onHideWarningsChange: (Boolean) -> Unit,
     onOpenAbout: () -> Unit,
+    pendingReturnHome: Boolean = false,
+    onReturnHomeHandled: () -> Unit = {},
 ) {
     val pager = rememberPagerState(pageCount = { 2 })
+    LaunchedEffect(pendingReturnHome) {
+        if (pendingReturnHome) {
+            if (pager.currentPage != 0) pager.scrollToPage(0)
+            onReturnHomeHandled()
+        }
+    }
     val homeListState = rememberTransformingLazyColumnState()
     val settingsListState = rememberTransformingLazyColumnState()
     val model = remember { Build.MODEL }

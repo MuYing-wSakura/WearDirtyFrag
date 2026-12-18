@@ -105,8 +105,7 @@
     <string name="about_link_hint">Tap to open a link, hold to show its QR code</string>
     <string name="show_qr_code">Show QR code</string>
     <string name="qr_code_description">QR code for %1$s. Tap to return.</string>
-    <string name="link_open_error_title">Unable to open link</string>
-    <string name="link_open_error_message">No browser is available to open this link. Hold the link button to show a QR code and scan it with your phone.</string>
+    <string name="link_open_error_message">No browser found.\nHold link for QR code.</string>
     <string name="contributors">Contributors</string>
     <string name="contributor_hanhanawa_name" translatable="false">Hanhanawa</string>
     <string name="contributor_hanhanawa_username" translatable="false">@Hanhanawa</string>
@@ -120,6 +119,7 @@
     <string name="run_step_phase_cleanup">Cleaning up</string>
     <string name="run_hold_hint">Hold to start</string>
     <string name="run_confirmation">Run the exploit now?</string>
+    <string name="run_success_confirmation">Root succeeded</string>
 
     <string name="home_page">Home</string>
     <string name="settings_page">Settings</string>

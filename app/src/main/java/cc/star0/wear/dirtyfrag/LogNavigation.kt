@@ -21,6 +21,12 @@ internal class LogNavigation(initialRoutes: List<String> = listOf("root")) {
         routes.removeAt(routes.lastIndex)
     }
 
+    fun popToRoot() {
+        while (routes.size > 1) {
+            routes.removeAt(routes.lastIndex)
+        }
+    }
+
     companion object {
         val Saver = listSaver<LogNavigation, String>(
             save = { it.backStack.toList() },

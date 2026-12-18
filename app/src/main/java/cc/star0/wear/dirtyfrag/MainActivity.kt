@@ -21,11 +21,17 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.navigation3.runtime.entryProvider
 import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.ConfirmationDialogDefaults
+import androidx.wear.compose.material3.SuccessConfirmationDialog
+import androidx.wear.compose.material3.confirmationDialogCurvedText
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -41,6 +47,8 @@ class MainActivity : ComponentActivity() {
 
     private var showSuManagerDialog by mutableStateOf(false)
     private var showRunScreen by mutableStateOf(false)
+    private var showRunSuccessDialog by mutableStateOf(false)
+    private var pendingReturnHome by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -90,12 +98,36 @@ class MainActivity : ComponentActivity() {
             },
             onDismiss = { showSuManagerDialog = false },
         )
+
+        val runSuccessText = stringResource(R.string.run_success_confirmation)
+        val curvedTextStyle = ConfirmationDialogDefaults.curvedTextStyle
+        SuccessConfirmationDialog(
+            visible = showRunSuccessDialog,
+            onDismissRequest = { dismissRunSuccess() },
+            curvedText = { confirmationDialogCurvedText(runSuccessText, curvedTextStyle) },
+        )
+    }
+
+    private fun dismissRunSuccess() {
+        if (!showRunSuccessDialog) return
+        showRunSuccessDialog = false
+        if (showRunScreen) {
+            showRunScreen = false
+        } else {
+            pendingReturnHome = true
+        }
     }
 
     @androidx.compose.runtime.Composable
     private fun LogNavHost() {
         val navController = rememberLogNavigation()
+        var qrUrl by rememberSaveable { mutableStateOf<String?>(null) }
         val currentRoute = navController.backStack.last()
+        LaunchedEffect(pendingReturnHome) {
+            if (pendingReturnHome) {
+                navController.popToRoot()
+            }
+        }
         val entries = entryProvider<String> {
             entry("root") {
                 RootScreen(
@@ -124,6 +156,8 @@ class MainActivity : ComponentActivity() {
                         prefs().edit().putBoolean(PREF_HIDE_WARNINGS, checked).apply()
                     },
                     onOpenAbout = { navController.navigate("root", "about") },
+                    pendingReturnHome = pendingReturnHome,
+                    onReturnHomeHandled = { pendingReturnHome = false },
                 )
             }
             entry("log") {
@@ -153,8 +187,23 @@ class MainActivity : ComponentActivity() {
             entry("about") {
                 AboutScreen(
                     onOpenUrl = { url -> openUrl(url) },
+                    onShowQrCode = { url ->
+                        qrUrl = url
+                        navController.navigate("about", "aboutQr")
+                    },
                     onBack = { navController.popBackStack("about") },
                 )
+            }
+            entry("aboutQr") {
+                val url = qrUrl
+                if (url != null) {
+                    QrCodeScreen(
+                        url = url,
+                        onBack = { navController.popBackStack("aboutQr") },
+                    )
+                } else {
+                    LaunchedEffect(Unit) { navController.popBackStack("aboutQr") }
+                }
             }
         }
         NavDisplay(
@@ -200,6 +249,8 @@ class MainActivity : ComponentActivity() {
         state.running = true
         state.failed = false
         state.rootAuthorizationPending = false
+        showRunSuccessDialog = false
+        pendingReturnHome = false
         state.runStep = 0
         state.logLines = listOf(LogLine(LOG_HEADER, true))
         RunLog.append(this, LOG_HEADER)
@@ -233,6 +284,9 @@ class MainActivity : ComponentActivity() {
         state.rootAuthorizationPending = !rooted && RootState.hooked()
         state.hookedNoRoot = !rooted && RootState.hooked()
         state.failed = !rooted && !RootState.hooked()
+        if (rooted) {
+            showRunSuccessDialog = true
+        }
         refreshRunLogs()
         state.lastRunLines = parseRunLog(RunLog.CURRENT_FILE_NAME)
         if (state.selectedLogFileName == RunLog.CURRENT_FILE_NAME) {

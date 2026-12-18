@@ -25,10 +25,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
-import androidx.wear.compose.material3.AlertDialog
-import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.ConfirmationDialog
+import androidx.wear.compose.material3.ConfirmationDialogDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SurfaceTransformation
@@ -41,22 +41,13 @@ private const val ContributorUrl = "https://github.com/Hanhanawa"
 @Composable
 fun AboutScreen(
     onOpenUrl: (String) -> Boolean,
+    onShowQrCode: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showLinkError by rememberSaveable { mutableStateOf(false) }
-    var qrUrl by rememberSaveable { mutableStateOf<String?>(null) }
     val listState = rememberTransformingLazyColumnState()
     val showQrCodeLabel = stringResource(R.string.show_qr_code)
-    val currentQrUrl = qrUrl
-    if (currentQrUrl != null) {
-        QrCodeScreen(
-            url = currentQrUrl,
-            onBack = { qrUrl = null },
-            modifier = modifier,
-        )
-        return
-    }
     WearScreenList(
         stringResource(R.string.about),
         modifier,
@@ -104,7 +95,7 @@ fun AboutScreen(
         item(key = "github") {
             Button(
                 onClick = { showLinkError = !onOpenUrl(ProjectUrl) },
-                onLongClick = { qrUrl = ProjectUrl },
+                onLongClick = { onShowQrCode(ProjectUrl) },
                 onLongClickLabel = showQrCodeLabel,
                 colors = ButtonDefaults.filledTonalButtonColors(),
                 label = { Text(stringResource(R.string.github_project), maxLines = 1) },
@@ -118,7 +109,7 @@ fun AboutScreen(
         item(key = "author_chip") {
             Button(
                 onClick = { showLinkError = !onOpenUrl(AuthorUrl) },
-                onLongClick = { qrUrl = AuthorUrl },
+                onLongClick = { onShowQrCode(AuthorUrl) },
                 onLongClickLabel = showQrCodeLabel,
                 colors = ButtonDefaults.filledTonalButtonColors(),
                 label = { Text(stringResource(R.string.author_name), maxLines = 1) },
@@ -154,7 +145,7 @@ fun AboutScreen(
         item(key = "contributor_hanhanawa") {
             Button(
                 onClick = { showLinkError = !onOpenUrl(ContributorUrl) },
-                onLongClick = { qrUrl = ContributorUrl },
+                onLongClick = { onShowQrCode(ContributorUrl) },
                 onLongClickLabel = showQrCodeLabel,
                 colors = ButtonDefaults.filledTonalButtonColors(),
                 label = {
@@ -184,21 +175,16 @@ fun AboutScreen(
             )
         }
     }
-    AlertDialog(
+    ConfirmationDialog(
         visible = showLinkError,
         onDismissRequest = { showLinkError = false },
-        icon = {
-            Icon(
-                Icons.Rounded.ErrorOutline,
-                null,
-                Modifier.size(ButtonDefaults.LargeIconSize),
-                tint = MaterialTheme.colorScheme.error,
-            )
-        },
-        title = { Text(stringResource(R.string.link_open_error_title)) },
+        colors = ConfirmationDialogDefaults.failureColors(),
         text = { Text(stringResource(R.string.link_open_error_message)) },
-        edgeButton = {
-            AlertDialogDefaults.EdgeButton(onClick = { showLinkError = false })
-        },
-    )
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.ErrorOutline,
+            contentDescription = null,
+            modifier = Modifier.size(ConfirmationDialogDefaults.SmallIconSize),
+        )
+    }
 }
