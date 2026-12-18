@@ -4,11 +4,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,10 +26,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
-import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.ConfirmationDialogContent
+import androidx.wear.compose.material3.ConfirmationDialog
 import androidx.wear.compose.material3.ConfirmationDialogDefaults
+import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SurfaceTransformation
@@ -50,9 +50,10 @@ fun AboutScreen(
     var showLinkError by rememberSaveable { mutableStateOf(false) }
     val listState = rememberTransformingLazyColumnState()
     val showQrCodeLabel = stringResource(R.string.show_qr_code)
+
     WearScreenList(
-        stringResource(R.string.about),
-        modifier,
+        title = stringResource(R.string.about),
+        modifier = modifier,
         onBack = onBack,
         listState = listState,
     ) { spec ->
@@ -74,66 +75,96 @@ fun AboutScreen(
         }
         item(key = "app_identity") {
             Column(
-                modifier = listTextItem(spec),
+                modifier = listTextItem(spec).padding(bottom = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(WearLayout.compactSpacing),
             ) {
                 Text(
-                    stringResource(R.string.app_name),
+                    text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.W700,
+                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    stringResource(R.string.about_app_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+                    text = stringResource(R.string.about_app_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.secondary,
                     textAlign = TextAlign.Center,
                 )
             }
         }
-        item(key = "identity_gap") { Box(Modifier) }
         item(key = "github") {
-            Button(
+            FilledTonalButton(
                 onClick = { showLinkError = !onOpenUrl(ProjectUrl) },
                 onLongClick = { onShowQrCode(ProjectUrl) },
                 onLongClickLabel = showQrCodeLabel,
-                colors = ButtonDefaults.filledTonalButtonColors(),
-                label = { Text(stringResource(R.string.github_project), maxLines = 1) },
-                secondaryLabel = { Text(stringResource(R.string.github_project_subtitle), maxLines = 2) },
+                label = {
+                    Text(
+                        text = stringResource(R.string.github_project),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                secondaryLabel = {
+                    Text(
+                        text = stringResource(R.string.github_project_subtitle),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 icon = { Icon(Icons.Rounded.Code, null, Modifier.size(ButtonDefaults.IconSize)) },
-                modifier = listItem(spec, minListPadding = true),
+                modifier = buttonListItem(spec),
                 transformation = SurfaceTransformation(spec),
             )
         }
         item(key = "wechat_tip") {
-            Button(
+            FilledTonalButton(
                 onClick = onShowTipCode,
-                colors = ButtonDefaults.filledTonalButtonColors(),
-                label = { Text(stringResource(R.string.wechat_tip), maxLines = 1) },
-                secondaryLabel = { Text(stringResource(R.string.wechat_tip_subtitle), maxLines = 2) },
+                label = {
+                    Text(
+                        text = stringResource(R.string.wechat_tip),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                secondaryLabel = {
+                    Text(
+                        text = stringResource(R.string.wechat_tip_subtitle),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 icon = { Icon(Icons.Rounded.Favorite, null, Modifier.size(ButtonDefaults.IconSize)) },
-                modifier = listItem(spec, minListPadding = true),
+                modifier = buttonListItem(spec),
                 transformation = SurfaceTransformation(spec),
             )
         }
-        item(key = "author_gap") { Box(Modifier) }
         item(key = "author_header") {
             HomeSectionHeader(
                 title = stringResource(R.string.author),
-                modifier = listItem(spec),
-                transformation = SurfaceTransformation(spec),
+                spec = spec,
             )
         }
         item(key = "author_chip") {
-            Button(
+            FilledTonalButton(
                 onClick = { showLinkError = !onOpenUrl(AuthorUrl) },
                 onLongClick = { onShowQrCode(AuthorUrl) },
                 onLongClickLabel = showQrCodeLabel,
-                colors = ButtonDefaults.filledTonalButtonColors(),
-                label = { Text(stringResource(R.string.author_name), maxLines = 1) },
-                secondaryLabel = { Text(stringResource(R.string.author_homepage_subtitle), maxLines = 2) },
+                label = {
+                    Text(
+                        text = stringResource(R.string.author_name),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                secondaryLabel = {
+                    Text(
+                        text = stringResource(R.string.author_homepage_subtitle),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 icon = {
                     Image(
                         painter = painterResource(R.drawable.star_zer0),
@@ -142,33 +173,31 @@ fun AboutScreen(
                         modifier = Modifier.size(ButtonDefaults.IconSize).clip(CircleShape),
                     )
                 },
-                modifier = listItem(spec, minListPadding = true),
+                modifier = buttonListItem(spec),
                 transformation = SurfaceTransformation(spec),
             )
         }
         item(key = "contributors_header") {
             HomeSectionHeader(
                 title = stringResource(R.string.contributors),
-                modifier = listItem(spec),
-                transformation = SurfaceTransformation(spec),
+                spec = spec,
             )
         }
         item(key = "contributor_hanhanawa") {
-            Button(
+            FilledTonalButton(
                 onClick = { showLinkError = !onOpenUrl(ContributorUrl) },
                 onLongClick = { onShowQrCode(ContributorUrl) },
                 onLongClickLabel = showQrCodeLabel,
-                colors = ButtonDefaults.filledTonalButtonColors(),
                 label = {
                     Text(
-                        stringResource(R.string.contributor_hanhanawa_name),
+                        text = stringResource(R.string.contributor_hanhanawa_name),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
                 secondaryLabel = {
                     Text(
-                        stringResource(R.string.contributor_hanhanawa_username),
+                        text = stringResource(R.string.contributor_hanhanawa_username),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -181,34 +210,29 @@ fun AboutScreen(
                         modifier = Modifier.size(ButtonDefaults.IconSize).clip(CircleShape),
                     )
                 },
-                modifier = listItem(spec, minListPadding = true),
+                modifier = buttonListItem(spec),
                 transformation = SurfaceTransformation(spec),
             )
         }
         item(key = "link_hint") {
             Text(
                 text = stringResource(R.string.about_link_hint),
-                modifier = listTextItem(spec),
+                modifier = listTextItem(spec).padding(horizontal = WearLayout.sectionPadding),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
         }
     }
-    SystemBackDialog(
+
+    ConfirmationDialog(
         visible = showLinkError,
         onDismissRequest = { showLinkError = false },
-        durationMillis = ConfirmationDialogDefaults.DurationMillis,
+        colors = ConfirmationDialogDefaults.failureColors(),
+        text = { Text(stringResource(R.string.link_open_error_message)) },
     ) {
-        ConfirmationDialogContent(
-            colors = ConfirmationDialogDefaults.failureColors(),
-            text = { Text(stringResource(R.string.link_open_error_message)) },
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.ErrorOutline,
-                contentDescription = null,
-                modifier = Modifier.size(ConfirmationDialogDefaults.SmallIconSize),
-            )
-        }
+        ConfirmationDialogDefaults.GenericFailureIcon(
+            modifier = Modifier.size(ConfirmationDialogDefaults.SmallIconSize),
+        )
     }
 }

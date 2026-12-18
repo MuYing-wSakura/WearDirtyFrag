@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="menu">菜单</string>
     <string name="hide_warnings">跳过警告弹窗</string>
     <string name="hide_warnings_confirmation">开启后，点击主页状态栏将跳过警告与确认弹窗并直接执行操作。使用本应用导致的设备损坏或数据丢失由使用者自行承担，作者不承担责任。</string>
 
@@ -19,7 +18,6 @@
     <string name="last_run_log">上次运行日志</string>
     <string name="no_logs">暂无日志</string>
 
-    <string name="run_exploit">开始提权</string>
     <string name="running">提权中</string>
     <string name="rooted">已提权</string>
     <string name="save_log">将日志保存到下载目录</string>
@@ -27,41 +25,22 @@
     <string name="copy_log">复制日志</string>
     <string name="log_menu">日志菜单</string>
     <string name="back">返回</string>
-    <string name="export_log">导出日志</string>
     <string name="select_log">选择日志</string>
     <string name="select_recent_log">最近 5 次运行日志</string>
-    <string name="cancel_log_selection">返回，不更改日志</string>
-    <string name="confirm_log_selection">确认选择日志</string>
     <string name="log_copied">已复制日志</string>
     <string name="log_saved">已保存日志</string>
     <string name="log_sharing">正在分享</string>
     <string name="log_prepare_failed">无法准备运行日志</string>
     <string name="scroll_to_bottom">滚动到底部</string>
     <string name="scroll_to_top">滚动到顶部</string>
-    <string name="progress_verification">验证</string>
-    <string name="progress_verified">已验证</string>
-    <string name="progress_no_su">未获取 su</string>
     <string name="progress_failure">提权失败</string>
-    <string name="open_su_manager">打开 SU 管理器</string>
-    <string name="progress_reboot">请重启</string>
-    <string name="run_step_counter">第 %1$d 步 / 共 %2$d 步</string>
-    <string name="back_to_top">回到顶部</string>
 
-    <string name="status_supported_title">已支持</string>
-    <string name="status_unsupported_title">内核未支持</string>
-    <string name="status_kernel_incompatible_title">内核完全不支持</string>
-    <string name="status_kernel_incompatible_sub">不支持此内核提权</string>
-    <string name="status_rooted_manager">已成功提权 Root 并移交权限</string>
-    <string name="status_supported_sub">已支持当前内核</string>
-    <string name="status_unsupported_sub">未支持当前内核，仍可尝试</string>
     <string name="status_reboot_reason">提权入口已用掉，请重启后再试</string>
-    <string name="status_permission_action">需要进行操作</string>
     <string name="status_permission_missing">未授予%1$s</string>
     <string name="permission_read_app_list">读取应用列表权限</string>
     <string name="status_permission_and_manager_missing">未授予%1$s，未选择 Root 管理器</string>
     <string name="status_manager_missing">未选择 Root 管理器</string>
     <string name="status_root_check_manager">检查 Root 管理器授权</string>
-    <string name="status_root_check_manager_sub">提权入口已使用，点击打开 Root 管理器确认</string>
     <string name="root_manager_authorization_hint">请在 Root 管理器中给予本应用 Root 权限才能正确检测提权状态</string>
 
     <string name="log_system">系统信息</string>
@@ -96,7 +75,6 @@
     <string name="about">关于</string>
     <string name="about_app_version">%1$s (%2$d)</string>
     <string name="author">作者</string>
-    <string name="author_name" translatable="false">星澪Star_ZER0</string>
     <string name="author_avatar_description">作者头像</string>
     <string name="github_project">GitHub 项目</string>
     <string name="wechat_tip">微信赞赏码</string>
@@ -107,8 +85,6 @@
     <string name="qr_code_description">%1$s 的二维码，单击返回。</string>
     <string name="link_open_error_message">未找到可用浏览器\n长按按钮显示二维码</string>
     <string name="contributors">贡献者</string>
-    <string name="contributor_hanhanawa_name" translatable="false">Hanhanawa</string>
-    <string name="contributor_hanhanawa_username" translatable="false">@Hanhanawa</string>
     <string name="contributor_avatar_description">贡献者头像</string>
 
     <string name="run_settings">运行设置</string>
@@ -117,8 +93,6 @@
     <string name="run_step_phase_exploit">修补文件</string>
     <string name="run_step_phase_init">初始化</string>
     <string name="run_step_phase_cleanup">清理</string>
-    <string name="run_hold_hint">长按开始</string>
-    <string name="run_confirmation">确认立即开始提权？</string>
     <string name="run_success_confirmation">提权成功</string>
 
     <string name="home_page">首页</string>
@@ -127,15 +101,8 @@
     <string name="device_model">设备型号</string>
     <string name="device_kernel">内核版本</string>
     <string name="device_android">Android 版本</string>
-    <string name="notice_reboot">需要重启</string>
-    <string name="notice_manager">管理器授权提示</string>
-    <string name="notice_view">点按查看</string>
     <string name="notice_risk_title">风险提示</string>
     <string name="notice_risk_body">设备可能无法启动，数据可能丢失。作者不对设备损坏负责。</string>
-    <string name="notice_close">知道了</string>
-    <string name="status_waiting">等待确认Root权限</string>
-    <string name="status_matched">已匹配</string>
-    <string name="notice_manager_detail_title">授权说明</string>
     <string name="run_view_log">查看日志</string>
     <string name="run_log_title">日志</string>
 
@@ -145,7 +112,7 @@
     <string name="status_bar_setup_both">缺少权限或未选择管理器</string>
     <string name="status_bar_running_title">运行中</string>
     <string name="status_bar_running_sub">点按查看进度</string>
-    <string name="status_bar_rooted_title">已 Root</string>
+    <string name="status_bar_rooted_title">已获取 Root 权限</string>
     <string name="status_bar_rooted_sub">点按打开管理器</string>
     <string name="status_bar_auth_title">等待授权</string>
     <string name="status_bar_auth_sub">点按打开管理器确认</string>
@@ -160,13 +127,6 @@
     <string name="status_bar_ready_title">就绪</string>
     <string name="status_bar_ready_sub">内核已匹配，点按开始</string>
     <string name="status_dialog_risk_note_unverified">当前内核未在验证清单中。</string>
-    <string name="status_dialog_confirm_start">开始</string>
-    <string name="status_dialog_confirm_unverified">继续</string>
-    <string name="status_dialog_cancel">取消</string>
-    <string name="status_dialog_grant_permission">授权</string>
-    <string name="status_dialog_select_manager">选择</string>
-    <string name="status_dialog_open_manager">打开</string>
     <string name="status_dialog_failed_body">操作未能完成。可在设置中查看上次运行日志。</string>
     <string name="status_dialog_unsupported_body">当前内核 KMI 不在支持范围内，无法运行。</string>
-    <string name="status_dialog_close">关闭</string>
 </resources>

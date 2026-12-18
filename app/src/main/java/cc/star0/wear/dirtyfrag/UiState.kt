@@ -3,19 +3,15 @@ package cc.star0.wear.dirtyfrag
 import android.content.Context
 import android.system.Os
 import android.util.Log
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 
 class UiState {
     var autorun by mutableStateOf(false)
     var autoReboot by mutableStateOf(false)
     var modulesEnabled by mutableStateOf(true)
     var hideWarnings by mutableStateOf(false)
-    var bootReceiverEnabled by mutableStateOf(false)
     var hasPackageVisibility by mutableStateOf(false)
 
     var suManagerPkg by mutableStateOf<String?>(null)
@@ -52,9 +48,6 @@ class UiState {
     var selectedLogFileName by mutableStateOf<String?>(null)
     var selectedLogLines by mutableStateOf(listOf<LogLine>())
 }
-
-internal val RunSuccessGreen = Color(0xFF81C995)
-internal val RunFailedRed = Color(0xFFFF8A80)
 
 internal fun kernelSupportNow(context: Context): KernelSupport {
     val uname = try {

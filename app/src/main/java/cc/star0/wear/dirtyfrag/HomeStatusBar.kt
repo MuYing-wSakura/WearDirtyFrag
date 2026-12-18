@@ -1,13 +1,5 @@
 package cc.star0.wear.dirtyfrag
 
-import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -21,45 +13,19 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.IntrinsicMeasurable
-import androidx.compose.ui.layout.IntrinsicMeasureScope
-import androidx.compose.ui.layout.LayoutModifier
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.LocalReduceMotion
-import androidx.wear.compose.material3.AlertDialogContent
+import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonColors
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.EdgeButton
-import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
-import kotlin.math.ceil
+import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 
 internal enum class HomeStatusKind {
     SetupPermission,
@@ -185,9 +151,8 @@ internal fun homeStatusModel(state: UiState): HomeStatusModel {
 }
 
 @Composable
-internal fun homeStatusDialogModel(state: UiState): HomeStatusDialogModel? {
-    val status = homeStatusModel(state)
-    return when (status.kind) {
+internal fun homeStatusDialogModel(status: HomeStatusModel): HomeStatusDialogModel? =
+    when (status.kind) {
         HomeStatusKind.SetupPermission, HomeStatusKind.SetupManager, HomeStatusKind.SetupBoth -> {
             val body = when (status.kind) {
                 HomeStatusKind.SetupBoth -> stringResource(
@@ -259,23 +224,19 @@ internal fun homeStatusDialogModel(state: UiState): HomeStatusDialogModel? {
             icon = Icons.Rounded.Warning,
         )
     }
-}
-
-// Matches BakaSU Wear's home warning colors on the round watch.
-private val WarningContainer = Color(0xFFFFD54F)
-private val OnWarningContainer = Color(0xFF231B00)
 
 @Composable
 private fun homeStatusButtonColors(tone: HomeStatusTone): ButtonColors {
     val colors = MaterialTheme.colorScheme
+    val semantic = LocalSemanticColors.current
     return when (tone) {
         HomeStatusTone.Ready, HomeStatusTone.Success -> ButtonDefaults.buttonColors()
         HomeStatusTone.Neutral -> ButtonDefaults.filledTonalButtonColors()
         HomeStatusTone.Caution -> ButtonDefaults.buttonColors(
-            containerColor = WarningContainer,
-            contentColor = OnWarningContainer,
-            secondaryContentColor = OnWarningContainer,
-            iconColor = OnWarningContainer,
+            containerColor = semantic.warningContainer,
+            contentColor = semantic.onWarningContainer,
+            secondaryContentColor = semantic.onWarningContainer,
+            iconColor = semantic.onWarningContainer,
         )
         HomeStatusTone.Error -> ButtonDefaults.buttonColors(
             containerColor = colors.errorContainer,
@@ -297,7 +258,6 @@ internal fun HomeStatusBar(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         transformation = transformation,
-        shape = ButtonDefaults.shape,
         colors = homeStatusButtonColors(model.tone),
         icon = {
             Icon(
@@ -307,83 +267,18 @@ internal fun HomeStatusBar(
             )
         },
         secondaryLabel = {
-            HomeAutoMarqueeText(
+            WearMarqueeText(
                 text = model.detail,
                 maxLines = 2,
                 style = MaterialTheme.typography.bodyExtraSmall,
             )
         },
     ) {
-        HomeAutoMarqueeText(
+        WearMarqueeText(
             text = model.title,
             maxLines = 1,
         )
     }
-}
-
-internal val HomeDialogVerticalArrangement = Arrangement.spacedBy(4.dp, Alignment.Top)
-
-@Composable
-internal fun homeDialogContentPadding(edgeButton: Boolean = false): PaddingValues {
-    val padding = if (edgeButton) {
-        AlertDialogDefaults.contentWithIconPadding()
-    } else {
-        AlertDialogDefaults.confirmDismissWithIconContentPadding()
-    }
-    val direction = LocalLayoutDirection.current
-    return PaddingValues(
-        start = padding.calculateStartPadding(direction),
-        end = padding.calculateEndPadding(direction),
-        top = AlertDialogDefaults.contentPadding().calculateTopPadding(),
-        bottom = padding.calculateBottomPadding(),
-    )
-}
-
-private class HomeStatusDialogSlots(
-    val title: @Composable () -> Unit,
-    val icon: @Composable () -> Unit,
-    val text: @Composable () -> Unit,
-    val confirmButton: @Composable RowScope.() -> Unit,
-    val dismissButton: @Composable RowScope.() -> Unit,
-    val edgeButton: @Composable BoxScope.() -> Unit,
-)
-
-@Composable
-private fun homeStatusDialogSlots(
-    dialog: HomeStatusDialogModel,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-): HomeStatusDialogSlots {
-    val iconTint = if (dialog.tone == HomeStatusTone.Error) {
-        MaterialTheme.colorScheme.error
-    } else {
-        MaterialTheme.colorScheme.primary
-    }
-    return HomeStatusDialogSlots(
-        title = { Text(dialog.title) },
-        icon = {
-            Icon(
-                imageVector = dialog.icon,
-                contentDescription = null,
-                modifier = Modifier.size(ButtonDefaults.LargeIconSize),
-                tint = iconTint,
-            )
-        },
-        text = {
-            Text(listOfNotNull(dialog.body, dialog.note).joinToString("\n\n"))
-        },
-        confirmButton = {
-            AlertDialogDefaults.ConfirmButton(onClick = onConfirm)
-        },
-        dismissButton = {
-            AlertDialogDefaults.DismissButton(onClick = onDismiss)
-        },
-        edgeButton = {
-            EdgeButton(onClick = onDismiss, buttonSize = EdgeButtonSize.Medium) {
-                AlertDialogDefaults.ConfirmIcon(this)
-            }
-        },
-    )
 }
 
 @Composable
@@ -393,142 +288,44 @@ internal fun HomeStatusDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    SystemBackDialog(visible = visible, onDismissRequest = onDismiss) {
-        HomeStatusDialogContent(dialog, onConfirm, onDismiss)
+    val transformationSpec = rememberTransformationSpec()
+    val iconTint = if (dialog.tone == HomeStatusTone.Error) {
+        MaterialTheme.colorScheme.error
+    } else {
+        MaterialTheme.colorScheme.primary
     }
-}
-
-@Composable
-internal fun HomeStatusDialogContent(
-    dialog: HomeStatusDialogModel,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val slots = homeStatusDialogSlots(dialog, onConfirm, onDismiss)
+    val iconSlot: @Composable () -> Unit = {
+        Icon(
+            imageVector = dialog.icon,
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.LargeIconSize),
+            tint = iconTint,
+        )
+    }
+    val titleSlot: @Composable () -> Unit = { Text(dialog.title) }
+    val textSlot: @Composable () -> Unit = {
+        Text(listOfNotNull(dialog.body, dialog.note).joinToString("\n\n"))
+    }
     if (dialog.hasActions) {
-        AlertDialogContent(
-            confirmButton = slots.confirmButton,
-            title = slots.title,
-            dismissButton = slots.dismissButton,
-            modifier = modifier,
-            icon = slots.icon,
-            text = slots.text,
-            verticalArrangement = HomeDialogVerticalArrangement,
-            contentPadding = homeDialogContentPadding(),
+        AlertDialog(
+            visible = visible,
+            onDismissRequest = onDismiss,
+            transformationSpec = transformationSpec,
+            icon = iconSlot,
+            title = titleSlot,
+            text = textSlot,
+            confirmButton = { AlertDialogDefaults.ConfirmButton(onClick = onConfirm) },
+            dismissButton = { AlertDialogDefaults.DismissButton(onClick = onDismiss) },
         )
     } else {
-        AlertDialogContent(
-            edgeButton = slots.edgeButton,
-            title = slots.title,
-            modifier = modifier,
-            icon = slots.icon,
-            text = slots.text,
-            verticalArrangement = HomeDialogVerticalArrangement,
-            contentPadding = homeDialogContentPadding(edgeButton = true),
+        AlertDialog(
+            visible = visible,
+            onDismissRequest = onDismiss,
+            transformationSpec = transformationSpec,
+            icon = iconSlot,
+            title = titleSlot,
+            text = textSlot,
+            edgeButton = { AlertDialogDefaults.EdgeButton(onClick = onDismiss) },
         )
     }
-}
-
-@Composable
-private fun HomeAutoMarqueeText(
-    text: String,
-    modifier: Modifier = Modifier,
-    maxLines: Int = 1,
-    color: Color = Color.Unspecified,
-    style: TextStyle = androidx.wear.compose.material3.LocalTextStyle.current,
-    textDecoration: TextDecoration? = null,
-) {
-    val reduceMotion = LocalReduceMotion.current
-    val measurer = rememberTextMeasurer()
-    val resolvedStyle = androidx.wear.compose.material3.LocalTextStyle.current.merge(style)
-    val textIntrinsics = remember(measurer, text, resolvedStyle, maxLines, reduceMotion) {
-        object : LayoutModifier {
-            private fun measure(width: Int = Constraints.Infinity) = measurer.measure(
-                AnnotatedString(text),
-                style = resolvedStyle,
-                maxLines = maxLines,
-                overflow = TextOverflow.Ellipsis,
-                constraints = Constraints(maxWidth = width),
-            )
-
-            private fun height(width: Int): Int {
-                val wrapped = measure(width)
-                return if (wrapped.hasVisualOverflow && !reduceMotion) {
-                    measurer.measure(
-                        AnnotatedString(text.replace('\n', ' ').replace('\r', ' ')),
-                        style = resolvedStyle,
-                        maxLines = 1,
-                    ).size.height
-                } else {
-                    wrapped.size.height
-                }
-            }
-
-            override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints) =
-                measurable.measure(constraints).let {
-                    layout(it.width, it.height) { it.placeRelative(0, 0) }
-                }
-
-            override fun IntrinsicMeasureScope.minIntrinsicWidth(
-                measurable: IntrinsicMeasurable,
-                height: Int,
-            ) = ceil(measure().multiParagraph.minIntrinsicWidth).toInt()
-
-            override fun IntrinsicMeasureScope.maxIntrinsicWidth(
-                measurable: IntrinsicMeasurable,
-                height: Int,
-            ) = ceil(measure().multiParagraph.maxIntrinsicWidth).toInt()
-
-            override fun IntrinsicMeasureScope.minIntrinsicHeight(
-                measurable: IntrinsicMeasurable,
-                width: Int,
-            ) = height(width)
-
-            override fun IntrinsicMeasureScope.maxIntrinsicHeight(
-                measurable: IntrinsicMeasurable,
-                width: Int,
-            ) = height(width)
-        }
-    }
-    BoxWithConstraints(modifier.then(textIntrinsics).clipToBounds(), propagateMinConstraints = true) {
-        val overflowing = constraints.hasBoundedWidth && measurer.measure(
-            AnnotatedString(text),
-            style = resolvedStyle,
-            maxLines = maxLines,
-            overflow = TextOverflow.Ellipsis,
-            constraints = Constraints(maxWidth = constraints.maxWidth),
-        ).hasVisualOverflow
-        val scrolling = overflowing && !reduceMotion
-        Text(
-            text = if (scrolling) text.replace('\n', ' ').replace('\r', ' ') else text,
-            modifier = if (scrolling) {
-                Modifier.marqueeEdgeFade().basicMarquee(iterations = Int.MAX_VALUE)
-            } else {
-                Modifier
-            },
-            maxLines = if (scrolling) 1 else maxLines,
-            softWrap = !scrolling,
-            overflow = TextOverflow.Ellipsis,
-            color = color,
-            style = resolvedStyle,
-            textDecoration = textDecoration,
-        )
-    }
-}
-
-private fun Modifier.marqueeEdgeFade(edge: Dp = 4.dp): Modifier = graphicsLayer {
-    compositingStrategy = CompositingStrategy.Offscreen
-}.drawWithContent {
-    drawContent()
-    val fraction = minOf(edge.toPx() / size.width.coerceAtLeast(1f), 0.5f)
-    drawRect(
-        Brush.horizontalGradient(
-            0f to Color.Transparent,
-            fraction to Color.Black,
-            1f - fraction to Color.Black,
-            1f to Color.Transparent,
-        ),
-        blendMode = BlendMode.DstIn,
-    )
 }

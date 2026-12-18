@@ -1,69 +1,111 @@
 package cc.star0.wear.dirtyfrag
 
+import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
 import android.os.Messenger
+import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.navigation3.ui.NavDisplay
-import androidx.navigation3.runtime.entryProvider
-import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import androidx.wear.compose.foundation.LocalScreenIsActive
+import androidx.wear.compose.foundation.hierarchicalFocusGroup
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.ConfirmationDialogDefaults
-import androidx.wear.compose.material3.SuccessConfirmationDialogContent
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.SuccessConfirmationDialog
 import androidx.wear.compose.material3.confirmationDialogCurvedText
 import java.io.File
-import java.util.concurrent.Executors
+
+internal class MainUiViewModel : ViewModel() {
+    val state = UiState()
+    var initialized = false
+    var suManagers by mutableStateOf(listOf<SuManagerEntry>())
+    var showSuManagerDialog by mutableStateOf(false)
+    var showRunSuccessDialog by mutableStateOf(false)
+    var pendingOpenRunProgress by mutableStateOf(false)
+    var pendingReturnHome by mutableStateOf(false)
+}
 
 class MainActivity : ComponentActivity() {
 
-    private val mainExecutor by lazy { Executors.newSingleThreadExecutor() }
-
+    private lateinit var ui: MainUiViewModel
     private var deCtx: Context? = null
 
-    private var state = UiState()
+    private val packageVisibilityLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {
+        state.hasPackageVisibility = hasPackageVisibility()
+        if (state.hasPackageVisibility) {
+            loadSuManagers()
+        } else {
+            Toast.makeText(this, R.string.query_all_packages_denied, Toast.LENGTH_LONG).show()
+        }
+    }
 
-    private var suManagers by mutableStateOf(listOf<SuManagerEntry>())
-
-    private var showSuManagerDialog by mutableStateOf(false)
-    private var showRunScreen by mutableStateOf(false)
-    private var showRunSuccessDialog by mutableStateOf(false)
-    private var pendingReturnHome by mutableStateOf(false)
+    private val state: UiState
+        get() = ui.state
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        ui = ViewModelProvider(this)[MainUiViewModel::class.java]
         deCtx = createDeviceProtectedStorageContext()
-        state.kernelSupport = kernelSupportNow(this)
 
-        ensureQueryAllPackages()
-        loadSuManagers()
-        loadPrefs()
+        if (!ui.initialized) {
+            ui.initialized = true
+            state.kernelSupport = kernelSupportNow(this)
+            ensureQueryAllPackages()
+            loadSuManagers()
+            loadPrefs()
+        }
 
         setContent {
             WearDirtyFragTheme {
                 AppScaffold(modifier = Modifier.fillMaxSize()) {
-                    RootNavHost()
+                    AppNavHost()
                 }
             }
         }
@@ -78,156 +120,205 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @androidx.compose.runtime.Composable
-    private fun RootNavHost() {
-        BackHandler(enabled = showRunScreen) { showRunScreen = false }
-        when {
-            showRunScreen -> RunScreen(
-                state = state,
-            )
-            else -> LogNavHost()
+    @Composable
+    private fun AppNavHost() {
+        val backStack = rememberNavBackStack(AppRoute.Root)
+        LaunchedEffect(ui.pendingOpenRunProgress) {
+            if (ui.pendingOpenRunProgress) {
+                ui.pendingOpenRunProgress = false
+                backStack.navigateToRunProgress()
+            }
+        }
+        LaunchedEffect(ui.pendingReturnHome) {
+            if (ui.pendingReturnHome) {
+                backStack.popToRoot()
+            }
         }
 
+        val activeRoute = backStack.lastOrNull()
+        val entries = entryProvider<NavKey> {
+            entry<AppRoute.Root> { route ->
+                WearNavEntry(active = activeRoute == route) {
+                    RootScreen(
+                        state = state,
+                        onRunConfirmed = { startRun() },
+                        onOpenProgress = { backStack.navigateFrom(AppRoute.Root, AppRoute.RunProgress) },
+                        onOpenManager = { openSuManager() },
+                        onPickSuManager = {
+                            if (state.hasPackageVisibility) ui.showSuManagerDialog = true
+                            else requestPackageVisibility()
+                        },
+                        onOpenLog = {
+                            openLatestLog { backStack.navigateFrom(AppRoute.Root, AppRoute.Log) }
+                        },
+                        onRequestPackageVisibility = { requestPackageVisibility() },
+                        onAutorunChange = { checked ->
+                            state.autorun = checked
+                            persistBootSettings(autorun = checked)
+                            setBootReceiverEnabled(checked)
+                        },
+                        onAutoRebootChange = { checked ->
+                            state.autoReboot = checked
+                            persistBootSettings(autoSoftReboot = checked)
+                        },
+                        onModulesChange = { checked -> applyModuleState(checked) },
+                        onHideWarningsChange = { checked ->
+                            state.hideWarnings = checked
+                            prefs().edit().putBoolean(PREF_HIDE_WARNINGS, checked).apply()
+                        },
+                        onOpenAbout = { backStack.navigateFrom(AppRoute.Root, AppRoute.About) },
+                        pendingReturnHome = ui.pendingReturnHome,
+                        onReturnHomeHandled = { ui.pendingReturnHome = false },
+                    )
+                }
+            }
+            entry<AppRoute.RunProgress> { route ->
+                WearNavEntry(active = activeRoute == route) {
+                    RunProgressScreen(
+                        state = state,
+                        onOpenLog = { backStack.navigateFrom(AppRoute.RunProgress, AppRoute.RunLog) },
+                    )
+                }
+            }
+            entry<AppRoute.RunLog> { route ->
+                WearNavEntry(active = activeRoute == route) {
+                    RunLogScreen(
+                        state = state,
+                        onBack = { backStack.popFrom(AppRoute.RunLog) },
+                    )
+                }
+            }
+            entry<AppRoute.Log> { route ->
+                WearNavEntry(active = activeRoute == route) {
+                    LogScreen(
+                        lines = state.selectedLogLines,
+                        selectedLogFileName = state.selectedLogFileName,
+                        onOpenMenu = { backStack.navigateFrom(AppRoute.Log, AppRoute.LogMenu) },
+                        onBack = { backStack.popFrom(AppRoute.Log) },
+                    )
+                }
+            }
+            entry<AppRoute.LogMenu> { route ->
+                WearNavEntry(active = activeRoute == route) {
+                    LogMenuScreen(
+                        rawText = selectedLogText(),
+                        logFileNames = state.availableLogFileNames,
+                        selectedLogFileName = state.selectedLogFileName,
+                        onSelectLog = { fileName ->
+                            selectLog(fileName)
+                            backStack.popFrom(AppRoute.LogMenu)
+                        },
+                        onCopied = {
+                            Toast.makeText(this@MainActivity, R.string.log_copied, Toast.LENGTH_SHORT).show()
+                        },
+                        onSave = { saveLogToDownloads() },
+                        onExport = { shareLogText() },
+                        onBack = { backStack.popFrom(AppRoute.LogMenu) },
+                    )
+                }
+            }
+            entry<AppRoute.About> { route ->
+                WearNavEntry(active = activeRoute == route) {
+                    AboutScreen(
+                        onOpenUrl = { url -> openUrl(url) },
+                        onShowQrCode = { url -> backStack.navigateFrom(AppRoute.About, AppRoute.AboutQr(url)) },
+                        onShowTipCode = { backStack.navigateFrom(AppRoute.About, AppRoute.AboutTip) },
+                        onBack = { backStack.popFrom(AppRoute.About) },
+                    )
+                }
+            }
+            entry<AppRoute.AboutTip> { route ->
+                WearNavEntry(active = activeRoute == route) {
+                    TipCodeScreen(onBack = { backStack.popFrom(AppRoute.AboutTip) })
+                }
+            }
+            entry<AppRoute.AboutQr> { route ->
+                WearNavEntry(active = activeRoute == route) {
+                    QrCodeScreen(
+                        url = route.url,
+                        onBack = { backStack.popFrom(route) },
+                    )
+                }
+            }
+        }
+
+        NavDisplay(
+            backStack = backStack,
+            onBack = { backStack.popFrom() },
+            transitionSpec = {
+                (slideInHorizontally(spring(0.8f, 300f)) { it / 2 } +
+                    scaleIn(spring(1f, 500f), initialScale = 0.8f) +
+                    fadeIn(spring(1f, 1500f))) togetherWith
+                    (scaleOut(spring(1f, 150f), targetScale = 0.85f) +
+                        slideOutHorizontally(spring(0.8f, 200f)) { -it / 2 } +
+                        fadeOut(spring(1f, 1500f)))
+            },
+            popTransitionSpec = {
+                (slideInHorizontally(tween(easing = LinearEasing)) { -it / 2 } +
+                    scaleIn(tween(easing = LinearEasing), initialScale = 0.8f) +
+                    fadeIn(tween(easing = LinearEasing), initialAlpha = 0.5f)) togetherWith
+                    (slideOutHorizontally(tween(easing = LinearEasing)) { it } +
+                        scaleOut(tween(easing = LinearEasing), targetScale = 0.8f))
+            },
+            predictivePopTransitionSpec = {
+                (slideInHorizontally(tween(easing = LinearEasing)) { -it / 2 } +
+                    scaleIn(tween(easing = LinearEasing), initialScale = 0.8f) +
+                    fadeIn(tween(easing = LinearEasing), initialAlpha = 0.5f)) togetherWith
+                    (slideOutHorizontally(tween(easing = LinearEasing)) { it } +
+                        scaleOut(tween(easing = LinearEasing), targetScale = 0.8f))
+            },
+            entryProvider = entries,
+        )
+
         SuManagerDialog(
-            visible = showSuManagerDialog,
-            managers = suManagers,
+            visible = ui.showSuManagerDialog,
+            managers = ui.suManagers,
             selectedPkg = state.suManagerPkg,
             onConfirm = { entry ->
                 entry?.let { selectSuManager(it) }
-                showSuManagerDialog = false
+                ui.showSuManagerDialog = false
             },
-            onDismiss = { showSuManagerDialog = false },
+            onDismiss = { ui.showSuManagerDialog = false },
         )
 
         val runSuccessText = stringResource(R.string.run_success_confirmation)
         val curvedTextStyle = ConfirmationDialogDefaults.curvedTextStyle
-        SystemBackDialog(
-            visible = showRunSuccessDialog,
+        SuccessConfirmationDialog(
+            visible = ui.showRunSuccessDialog,
             onDismissRequest = { dismissRunSuccess() },
-            durationMillis = ConfirmationDialogDefaults.DurationMillis,
-        ) {
-            SuccessConfirmationDialogContent(
-                curvedText = { confirmationDialogCurvedText(runSuccessText, curvedTextStyle) },
-            )
+            curvedText = { confirmationDialogCurvedText(runSuccessText, curvedTextStyle) },
+        )
+    }
+
+    @Composable
+    private fun WearNavEntry(
+        active: Boolean,
+        content: @Composable () -> Unit,
+    ) {
+        val screenActive = active && LocalScreenIsActive.current
+        CompositionLocalProvider(LocalScreenIsActive provides screenActive) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.background)
+                    .hierarchicalFocusGroup(active = active),
+            ) {
+                content()
+            }
         }
     }
 
     private fun dismissRunSuccess() {
-        if (!showRunSuccessDialog) return
-        showRunSuccessDialog = false
-        if (showRunScreen) {
-            showRunScreen = false
-        } else {
-            pendingReturnHome = true
-        }
-    }
-
-    @androidx.compose.runtime.Composable
-    private fun LogNavHost() {
-        val navController = rememberLogNavigation()
-        var qrUrl by rememberSaveable { mutableStateOf<String?>(null) }
-        val currentRoute = navController.backStack.last()
-        LaunchedEffect(pendingReturnHome) {
-            if (pendingReturnHome) {
-                navController.popToRoot()
-            }
-        }
-        val entries = entryProvider<String> {
-            entry("root") {
-                RootScreen(
-                    state = state,
-                    onRunConfirmed = { startRun() },
-                    onOpenProgress = { showRunScreen = true },
-                    onOpenManager = { openSuManager() },
-                    onPickSuManager = {
-                        if (state.hasPackageVisibility) showSuManagerDialog = true
-                        else requestPackageVisibility()
-                    },
-                    onOpenLog = { openLatestLog { navController.navigate("root", "log") } },
-                    onRequestPackageVisibility = { requestPackageVisibility() },
-                    onAutorunChange = { checked ->
-                        state.autorun = checked
-                        persistBootSettings(autorun = checked)
-                        setBootReceiverEnabled(checked)
-                    },
-                    onAutoRebootChange = { checked ->
-                        state.autoReboot = checked
-                        persistBootSettings(autoSoftReboot = checked)
-                    },
-                    onModulesChange = { checked -> applyModuleState(checked) },
-                    onHideWarningsChange = { checked ->
-                        state.hideWarnings = checked
-                        prefs().edit().putBoolean(PREF_HIDE_WARNINGS, checked).apply()
-                    },
-                    onOpenAbout = { navController.navigate("root", "about") },
-                    pendingReturnHome = pendingReturnHome,
-                    onReturnHomeHandled = { pendingReturnHome = false },
-                )
-            }
-            entry("log") {
-                LogScreen(
-                    lines = state.selectedLogLines,
-                    onOpenMenu = { navController.navigate("log", "logMenu") },
-                    onBack = { navController.popBackStack("log") },
-                )
-            }
-            entry("logMenu") {
-                LogMenuScreen(
-                    rawText = selectedLogText(),
-                    logFileNames = state.availableLogFileNames,
-                    selectedLogFileName = state.selectedLogFileName,
-                    onSelectLog = { fileName ->
-                        selectLog(fileName)
-                        navController.popBackStack("logMenu")
-                    },
-                    onCopied = {
-                        Toast.makeText(this@MainActivity, R.string.log_copied, Toast.LENGTH_SHORT).show()
-                    },
-                    onSave = { saveLogToDownloads() },
-                    onExport = { shareLogText() },
-                    onBack = { navController.popBackStack("logMenu") },
-                )
-            }
-            entry("about") {
-                AboutScreen(
-                    onOpenUrl = { url -> openUrl(url) },
-                    onShowQrCode = { url ->
-                        qrUrl = url
-                        navController.navigate("about", "aboutQr")
-                    },
-                    onShowTipCode = { navController.navigate("about", "aboutTip") },
-                    onBack = { navController.popBackStack("about") },
-                )
-            }
-            entry("aboutTip") {
-                TipCodeScreen(onBack = { navController.popBackStack("aboutTip") })
-            }
-            entry("aboutQr") {
-                val url = qrUrl
-                if (url != null) {
-                    QrCodeScreen(
-                        url = url,
-                        onBack = { navController.popBackStack("aboutQr") },
-                    )
-                } else {
-                    LaunchedEffect(Unit) { navController.popBackStack("aboutQr") }
-                }
-            }
-        }
-        NavDisplay(
-            backStack = navController.backStack,
-            onBack = { navController.popBackStack(currentRoute) },
-            sceneStrategies = listOf(
-                rememberSwipeDismissableSceneStrategy(isUserSwipeEnabled = false),
-            ),
-            entryProvider = entries,
-        )
+        if (!ui.showRunSuccessDialog) return
+        ui.showRunSuccessDialog = false
+        ui.pendingReturnHome = true
     }
 
     private fun openUrl(url: String): Boolean {
         return try {
             startActivity(
-                Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                Intent(Intent.ACTION_VIEW, Uri.parse(url))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
             true
@@ -239,12 +330,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openSuManager() {
-        val pkg = state.suManagerPkg
-        if (pkg != null) {
+        val pkg = state.suManagerPkg ?: return
+        try {
             packageManager.getLaunchIntentForPackage(pkg)?.let { intent ->
-                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 startActivity(intent)
             }
+        } catch (e: ActivityNotFoundException) {
+            Log.e(TAG, "open SU manager failed: $pkg", e)
+        } catch (e: SecurityException) {
+            Log.e(TAG, "open SU manager denied: $pkg", e)
         }
     }
 
@@ -257,8 +352,8 @@ class MainActivity : ComponentActivity() {
         state.running = true
         state.failed = false
         state.rootAuthorizationPending = false
-        showRunSuccessDialog = false
-        pendingReturnHome = false
+        ui.showRunSuccessDialog = false
+        ui.pendingReturnHome = false
         state.runStep = 0
         state.logLines = listOf(LogLine(LOG_HEADER, true))
         RunLog.append(this, LOG_HEADER)
@@ -268,7 +363,7 @@ class MainActivity : ComponentActivity() {
         state.selectedLogLines = state.lastRunLines
         prefs().edit().putInt(PREF_LOG_BOOT_COUNT, bootCount()).apply()
         prefs().edit().putBoolean(PREF_LAST_RUN_SUCCESS, false).apply()
-        showRunScreen = true
+        ui.pendingOpenRunProgress = true
         val intent = Intent(this, JailbreakService::class.java)
             .putExtra(JailbreakService.EXTRA_AUTO_REBOOT, state.autoReboot)
             .putExtra(
@@ -293,7 +388,7 @@ class MainActivity : ComponentActivity() {
         state.hookedNoRoot = !rooted && RootState.hooked()
         state.failed = !rooted && !RootState.hooked()
         if (rooted) {
-            showRunSuccessDialog = true
+            ui.showRunSuccessDialog = true
         }
         refreshRunLogs()
         state.lastRunLines = parseRunLog(RunLog.CURRENT_FILE_NAME)
@@ -375,14 +470,13 @@ class MainActivity : ComponentActivity() {
             line == "INIT" || line == "CLEANUP" || line.startsWith("EXPLOIT FAILED") ||
             line == "SYSTEM"
 
-    private fun localizeLogLine(line: String): String {
-        return LocalizedLogLines.localize(this, line)
-    }
+    private fun localizeLogLine(line: String): String =
+        LocalizedLogLines.localize(this, line)
 
     private fun bootCount(): Int =
         try {
             Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             -1
         }
 
@@ -473,21 +567,28 @@ class MainActivity : ComponentActivity() {
         val log = selectedLogText()
         if (log.isBlank()) return
         try {
-            val values = android.content.ContentValues().apply {
+            val values = ContentValues().apply {
                 put(
-                    android.provider.MediaStore.Downloads.DISPLAY_NAME,
+                    MediaStore.Downloads.DISPLAY_NAME,
                     state.selectedLogFileName ?: RunLog.CURRENT_FILE_NAME,
                 )
-                put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/plain")
+                put(MediaStore.Downloads.MIME_TYPE, "text/plain")
             }
             val uri = contentResolver.insert(
-                android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                values,
             ) ?: return
             contentResolver.openOutputStream(uri)?.use { out ->
                 out.write(log.toByteArray(Charsets.UTF_8))
             }
             Toast.makeText(this, R.string.log_saved, Toast.LENGTH_SHORT).show()
-            startActivity(Intent(DownloadManager_ACTION_VIEW_DOWNLOADS))
+            try {
+                startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+            } catch (_: ActivityNotFoundException) {
+                // Wear devices often do not ship a Downloads viewer activity.
+            } catch (_: SecurityException) {
+                // Ignore if launching Downloads is restricted.
+            }
         } catch (e: Exception) {
             Log.e(TAG, "save log failed", e)
         }
@@ -528,7 +629,6 @@ class MainActivity : ComponentActivity() {
         state.running = false
         persistBootSettings(autorun = state.autorun, autoSoftReboot = state.autoReboot)
         setBootReceiverEnabled(state.autorun)
-        state.bootReceiverEnabled = isBootReceiverEnabled()
         restoreLastLog()
         restoreStatus()
     }
@@ -551,10 +651,6 @@ class MainActivity : ComponentActivity() {
         de.apply()
     }
 
-    private fun isBootReceiverEnabled(): Boolean =
-        packageManager.getComponentEnabledSetting(ComponentName(this, BootReceiver::class.java)) ==
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-
     private fun setBootReceiverEnabled(enabled: Boolean) {
         packageManager.setComponentEnabledSetting(
             ComponentName(this, BootReceiver::class.java),
@@ -565,7 +661,6 @@ class MainActivity : ComponentActivity() {
             },
             PackageManager.DONT_KILL_APP,
         )
-        state.bootReceiverEnabled = enabled
     }
 
     private fun restoreStatus() {
@@ -618,10 +713,10 @@ class MainActivity : ComponentActivity() {
                     label = pm.getApplicationLabel(ai).toString(),
                     icon = try {
                         pm.getApplicationIcon(ai)
-                    } catch (e: Exception) {
+                    } catch (_: Exception) {
                         null
                     },
-                )
+                ),
             )
         }
         return found.sortedBy { it.label.lowercase() }
@@ -629,16 +724,16 @@ class MainActivity : ComponentActivity() {
 
     private fun loadSuManagers() {
         if (!state.hasPackageVisibility) {
-            suManagers = emptyList()
+            ui.suManagers = emptyList()
             return
         }
-        suManagers = scanSuManagers(this)
+        ui.suManagers = scanSuManagers(this)
         val saved = prefs().getString(PREF_SU_MANAGER, null)
         state.suManagerPkg = null
         state.suManagerLabel = null
         state.suManagerIcon = null
         if (saved != null) {
-            val match = suManagers.firstOrNull { it.packageName == saved }
+            val match = ui.suManagers.firstOrNull { it.packageName == saved }
             if (match != null) {
                 deCtx!!.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     .edit().putString(PREF_SU_MANAGER, match.packageName).apply()
@@ -668,14 +763,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestPackageVisibility() {
-        val required = arrayOf(android.Manifest.permission.QUERY_ALL_PACKAGES)
-        val missing = required.filter {
-            checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
-        }.toTypedArray()
-        requestPermissions(
-            if (missing.isEmpty()) required else missing,
-            REQUEST_PACKAGE_VISIBILITY,
-        )
+        packageVisibilityLauncher.launch(android.Manifest.permission.QUERY_ALL_PACKAGES)
     }
 
     private fun hasPackageVisibility(): Boolean =
@@ -683,30 +771,13 @@ class MainActivity : ComponentActivity() {
             checkSelfPermission(android.Manifest.permission.QUERY_ALL_PACKAGES) ==
                 PackageManager.PERMISSION_GRANTED &&
                 packageManager.getInstalledApplications(0).size > 1
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             false
         }
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<String>,
-        grantResults: IntArray,
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_PACKAGE_VISIBILITY) {
-            state.hasPackageVisibility = hasPackageVisibility()
-            if (state.hasPackageVisibility) {
-                loadSuManagers()
-            } else {
-                Toast.makeText(this, R.string.query_all_packages_denied, Toast.LENGTH_LONG).show()
-            }
-        }
-    }
 
     companion object {
         private const val TAG = "dfroot"
         private const val PREFS = "dfroot"
-        private const val PREF_SOFT_REBOOT = "soft_reboot"
         private const val PREF_SU_MANAGER = "su_manager"
         private const val PREF_HIDE_WARNINGS = "hide_warnings"
         private const val PREF_AUTO_SOFT_REBOOT = "auto_soft_reboot"
@@ -716,9 +787,6 @@ class MainActivity : ComponentActivity() {
         private const val PREF_LOG_BOOT_COUNT = "log_boot_count"
         private const val PREF_BOOT_AUTORUN_SUCCESS = "boot_autorun_success"
         private const val PREF_BOOT_AUTORUN_COUNT = "boot_autorun_boot_count"
-        private const val REQUEST_PACKAGE_VISIBILITY = 1
         private const val LOG_HEADER = "SYSTEM"
-        private val DownloadManager_ACTION_VIEW_DOWNLOADS =
-            "android.app.DownloadManager.ACTION_VIEW_DOWNLOADS"
     }
 }

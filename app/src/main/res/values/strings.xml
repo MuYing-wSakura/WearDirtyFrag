@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name" translatable="false">WearDirtyFrag</string>
 
-    <string name="menu">Menu</string>
     <string name="hide_warnings">Skip warning dialogs</string>
     <string name="hide_warnings_confirmation">This skips warning and confirmation dialogs when tapping the home status bar and runs actions directly. You accept the risk of device damage or data loss caused by using this app. The author is not responsible.</string>
 
@@ -21,7 +20,6 @@
     <string name="last_run_log">Last run log</string>
     <string name="no_logs">No logs yet</string>
 
-    <string name="run_exploit">Run exploit</string>
     <string name="running">Running</string>
     <string name="rooted">Rooted</string>
     <string name="save_log">Save log to Downloads</string>
@@ -29,41 +27,22 @@
     <string name="copy_log">Copy log</string>
     <string name="log_menu">Log menu</string>
     <string name="back">Back</string>
-    <string name="export_log">Export log</string>
     <string name="select_log">Select log</string>
     <string name="select_recent_log">Recent run logs</string>
-    <string name="cancel_log_selection">Back without changing log</string>
-    <string name="confirm_log_selection">Confirm log selection</string>
     <string name="log_copied">Log copied</string>
     <string name="log_saved">Log saved</string>
     <string name="log_sharing">Sharing log</string>
     <string name="log_prepare_failed">Could not prepare run log</string>
     <string name="scroll_to_bottom">Scroll to bottom</string>
     <string name="scroll_to_top">Scroll to top</string>
-    <string name="progress_verification">Verification</string>
-    <string name="progress_verified">Verified</string>
-    <string name="progress_no_su">No su</string>
     <string name="progress_failure">Failure</string>
-    <string name="open_su_manager">Open SU manager</string>
-    <string name="progress_reboot">Reboot</string>
-    <string name="run_step_counter">Step %1$d of %2$d</string>
-    <string name="back_to_top">Back to top</string>
 
-    <string name="status_supported_title">Supported</string>
-    <string name="status_unsupported_title">Unsupported</string>
-    <string name="status_kernel_incompatible_title">Kernel completely unsupported</string>
-    <string name="status_kernel_incompatible_sub">Root escalation is not supported on this kernel</string>
-    <string name="status_rooted_manager">Root successfully acquired and handed off.</string>
-    <string name="status_supported_sub">Supported kernel</string>
-    <string name="status_unsupported_sub">Unsupported kernel</string>
     <string name="status_reboot_reason">Entry spent for this boot - please reboot and try again</string>
-    <string name="status_permission_action">Action required</string>
     <string name="status_permission_missing">Missing required permission: %1$s</string>
     <string name="permission_read_app_list">read app list</string>
     <string name="status_permission_and_manager_missing">Permission not granted: %1$s; no root manager selected</string>
     <string name="status_manager_missing">No root manager selected</string>
     <string name="status_root_check_manager">Check root manager authorization</string>
-    <string name="status_root_check_manager_sub">Root entry used. Tap to open the root manager to confirm.</string>
     <string name="root_manager_authorization_hint">Grant this app Root access in the Root manager to correctly detect root status.</string>
 
     <string name="log_system">SYSTEM</string>
@@ -121,8 +100,6 @@
     <string name="run_step_phase_exploit">Patching files</string>
     <string name="run_step_phase_init">Initializing</string>
     <string name="run_step_phase_cleanup">Cleaning up</string>
-    <string name="run_hold_hint">Hold to start</string>
-    <string name="run_confirmation">Run the exploit now?</string>
     <string name="run_success_confirmation">Root succeeded</string>
 
     <string name="home_page">Home</string>
@@ -131,15 +108,8 @@
     <string name="device_model">Model</string>
     <string name="device_kernel">Kernel version</string>
     <string name="device_android">Android version</string>
-    <string name="notice_reboot">Restart needed</string>
-    <string name="notice_manager">Manager authorization</string>
-    <string name="notice_view">Tap to view</string>
     <string name="notice_risk_title">Risk notice</string>
     <string name="notice_risk_body">The device may fail to boot and data may be lost. The author is not responsible for device damage.</string>
-    <string name="notice_close">Got it</string>
-    <string name="status_waiting">Waiting for Root permission confirmation</string>
-    <string name="status_matched">Matched</string>
-    <string name="notice_manager_detail_title">Authorization</string>
     <string name="run_view_log">View logs</string>
     <string name="run_log_title">Logs</string>
 
@@ -164,13 +134,6 @@
     <string name="status_bar_ready_title">Ready</string>
     <string name="status_bar_ready_sub">Matched · Tap to start</string>
     <string name="status_dialog_risk_note_unverified">This kernel is not in the verified list.</string>
-    <string name="status_dialog_confirm_start">Start</string>
-    <string name="status_dialog_confirm_unverified">Proceed</string>
-    <string name="status_dialog_cancel">Cancel</string>
-    <string name="status_dialog_grant_permission">Grant</string>
-    <string name="status_dialog_select_manager">Select</string>
-    <string name="status_dialog_open_manager">Open</string>
     <string name="status_dialog_failed_body">The run did not complete. Check the last run log in Settings.</string>
     <string name="status_dialog_unsupported_body">This kernel\'s KMI is not supported, so the run cannot start.</string>
-    <string name="status_dialog_close">Close</string>
 </resources>

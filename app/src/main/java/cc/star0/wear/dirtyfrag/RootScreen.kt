@@ -2,51 +2,58 @@ package cc.star0.wear.dirtyfrag
 
 import android.os.Build
 import android.system.Os
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.remember
-import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
-import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
-import androidx.wear.compose.foundation.pager.HorizontalPager
-import androidx.wear.compose.foundation.pager.rememberPagerState
-import androidx.wear.compose.material3.HorizontalPagerScaffold
-import androidx.wear.compose.material3.HorizontalPageIndicator
-import androidx.compose.foundation.basicMarquee
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.DeveloperBoard
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.NotificationsOff
-import androidx.compose.material.icons.filled.Power
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.material.icons.rounded.Power
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.wear.compose.material3.AlertDialogContent
+import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.foundation.pager.HorizontalPager
+import androidx.wear.compose.foundation.pager.rememberPagerState
+import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
-import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.AnimatedPage
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Card
+import androidx.wear.compose.material3.CardDefaults
+import androidx.wear.compose.material3.FilledTonalButton
+import androidx.wear.compose.material3.HorizontalPagerScaffold
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.PagerScaffoldDefaults
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.lazy.rememberTransformationSpec
+import kotlinx.coroutines.launch
 
 @Composable
 fun RootScreen(
@@ -66,6 +73,10 @@ fun RootScreen(
     onReturnHomeHandled: () -> Unit = {},
 ) {
     val pager = rememberPagerState(pageCount = { 2 })
+    val scope = rememberCoroutineScope()
+    BackHandler(enabled = pager.currentPage != 0) {
+        scope.launch { pager.animateScrollToPage(0) }
+    }
     LaunchedEffect(pendingReturnHome) {
         if (pendingReturnHome) {
             if (pager.currentPage != 0) pager.scrollToPage(0)
@@ -84,54 +95,80 @@ fun RootScreen(
         }
     }
     val androidVersion = remember { Build.VERSION.RELEASE }
-    HorizontalPagerScaffold(
-        pagerState = pager,
-        pageIndicator = { HorizontalPageIndicator(pager) },
-    ) {
-        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), key = { it }) { page ->
-            if (page == 0) {
-                WearScreenList(
-                    title = stringResource(R.string.home_page),
-                    listState = homeListState,
-                    bottomInset = 20.dp,
-                ) { transformationSpec ->
-                    item {
-                        StatusCard(
-                            state = state,
-                            onRunConfirmed = onRunConfirmed,
-                            onOpenProgress = onOpenProgress,
-                            onOpenManager = onOpenManager,
-                            onPickSuManager = onPickSuManager,
-                            onRequestPackageVisibility = onRequestPackageVisibility,
-                            transformation = SurfaceTransformation(transformationSpec),
-                            modifier = listItem(transformationSpec, minListPadding = true),
-                        )
+
+    HorizontalPagerScaffold(pagerState = pager) {
+        HorizontalPager(
+            state = pager,
+            modifier = Modifier.fillMaxSize(),
+            flingBehavior = PagerScaffoldDefaults.snapWithSpringFlingBehavior(pager),
+            rotaryScrollableBehavior = null,
+            key = { it },
+        ) { page ->
+            AnimatedPage(pageIndex = page, pagerState = pager) {
+                when (page) {
+                    0 -> WearScreenList(
+                        title = stringResource(R.string.home_page),
+                        listState = homeListState,
+                        bottomInset = 20.dp,
+                    ) { transformationSpec ->
+                        item(key = "status-card") {
+                            StatusCard(
+                                state = state,
+                                onRunConfirmed = onRunConfirmed,
+                                onOpenProgress = onOpenProgress,
+                                onOpenManager = onOpenManager,
+                                onPickSuManager = onPickSuManager,
+                                onRequestPackageVisibility = onRequestPackageVisibility,
+                                transformation = SurfaceTransformation(transformationSpec),
+                                modifier = buttonListItem(transformationSpec),
+                            )
+                        }
+                        item(key = "device-info-header") {
+                            HomeSectionHeader(
+                                title = stringResource(R.string.device_info),
+                                spec = transformationSpec,
+                            )
+                        }
+                        item(key = "device-model") {
+                            HomeDeviceRow(
+                                label = stringResource(R.string.device_model),
+                                value = model,
+                                transformation = SurfaceTransformation(transformationSpec),
+                                modifier = cardListItem(transformationSpec),
+                            )
+                        }
+                        item(key = "device-kernel") {
+                            HomeDeviceRow(
+                                label = stringResource(R.string.device_kernel),
+                                value = kernel,
+                                transformation = SurfaceTransformation(transformationSpec),
+                                modifier = cardListItem(transformationSpec),
+                                icon = Icons.Rounded.DeveloperBoard,
+                                multilineValue = true,
+                            )
+                        }
+                        item(key = "device-android") {
+                            HomeDeviceRow(
+                                label = stringResource(R.string.device_android),
+                                value = androidVersion,
+                                transformation = SurfaceTransformation(transformationSpec),
+                                modifier = cardListItem(transformationSpec),
+                                icon = Icons.Rounded.Android,
+                            )
+                        }
                     }
-                    item {
-                        HomeSectionHeader(
-                            title = stringResource(R.string.device_info),
-                            modifier = listItem(transformationSpec),
-                            transformation = SurfaceTransformation(transformationSpec),
-                        )
-                    }
-                    item {
-                        HomeDeviceRow(stringResource(R.string.device_model), model,
-                            SurfaceTransformation(transformationSpec), listItem(transformationSpec, true))
-                    }
-                    item {
-                        HomeDeviceRow(stringResource(R.string.device_kernel), kernel,
-                            SurfaceTransformation(transformationSpec), listItem(transformationSpec, true), Icons.Rounded.DeveloperBoard, multilineValue = true)
-                    }
-                    item {
-                        HomeDeviceRow(stringResource(R.string.device_android), androidVersion,
-                            SurfaceTransformation(transformationSpec), listItem(transformationSpec, true), Icons.Rounded.Android)
-                    }
+                    else -> RootSettingsPage(
+                        state = state,
+                        settingsListState = settingsListState,
+                        onPickSuManager = onPickSuManager,
+                        onOpenLog = onOpenLog,
+                        onAutorunChange = onAutorunChange,
+                        onAutoRebootChange = onAutoRebootChange,
+                        onModulesChange = onModulesChange,
+                        onHideWarningsChange = onHideWarningsChange,
+                        onOpenAbout = onOpenAbout,
+                    )
                 }
-            }
-            if (page == 1) {
-                RootSettingsPage(state, settingsListState, onPickSuManager, onOpenLog,
-                    onAutorunChange, onAutoRebootChange, onModulesChange,
-                    onHideWarningsChange, onOpenAbout)
             }
         }
     }
@@ -150,26 +187,27 @@ private fun RootSettingsPage(
     onOpenAbout: () -> Unit,
 ) {
     var showHideWarningsConfirmation by rememberSaveable { mutableStateOf(false) }
+    val dialogSpec = rememberTransformationSpec()
+
     WearScreenList(
         title = stringResource(R.string.settings_page),
         listState = settingsListState,
         bottomInset = 20.dp,
     ) { transformationSpec ->
-        item {
-            Button(
-                colors = ButtonDefaults.filledVariantButtonColors(),
+        item(key = "su-manager") {
+            FilledTonalButton(
                 onClick = onPickSuManager,
                 icon = {
                     if (state.suManagerIcon != null) {
                         ManagerIcon(
-                            state.suManagerIcon,
-                            Modifier.size(ButtonDefaults.IconSize),
+                            drawable = state.suManagerIcon,
+                            modifier = Modifier.size(ButtonDefaults.IconSize),
                         )
                     } else {
                         Icon(
-                            Icons.Filled.Terminal,
+                            imageVector = Icons.Rounded.Terminal,
                             contentDescription = null,
-                            Modifier.size(ButtonDefaults.IconSize),
+                            modifier = Modifier.size(ButtonDefaults.IconSize),
                         )
                     }
                 },
@@ -181,103 +219,132 @@ private fun RootSettingsPage(
                     )
                 },
                 secondaryLabel = {
-                    Text(
+                    WearMarqueeText(
                         text = suManagerSubtitle(state),
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 transformation = SurfaceTransformation(transformationSpec),
-                modifier = listItem(transformationSpec, minListPadding = true),
+                modifier = buttonListItem(transformationSpec),
             )
         }
-        item {
+        item(key = "run-settings-header") {
             HomeSectionHeader(
                 title = stringResource(R.string.run_settings),
-                modifier = listItem(transformationSpec),
-                transformation = SurfaceTransformation(transformationSpec),
+                spec = transformationSpec,
             )
         }
-        item {
+        item(key = "ksu-modules") {
             SwitchButton(
                 checked = state.modulesEnabled,
                 onCheckedChange = onModulesChange,
                 icon = {
                     Icon(
-                        Icons.Filled.Memory,
+                        imageVector = Icons.Rounded.Memory,
                         contentDescription = null,
-                        Modifier.size(ButtonDefaults.IconSize),
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
                     )
                 },
-                label = { Text(stringResource(R.string.ksu_modules)) },
+                label = {
+                    Text(
+                        text = stringResource(R.string.ksu_modules),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 secondaryLabel = {
                     Text(
-                        stringResource(
+                        text = stringResource(
                             if (state.modulesEnabled) R.string.modules_enabled
-                            else R.string.modules_disabled
-                        )
+                            else R.string.modules_disabled,
+                        ),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 transformation = SurfaceTransformation(transformationSpec),
-                modifier = listItem(transformationSpec, minListPadding = true),
+                modifier = buttonListItem(transformationSpec),
             )
         }
-        item {
+        item(key = "autorun") {
             SwitchButton(
                 checked = state.autorun,
                 onCheckedChange = onAutorunChange,
                 icon = {
                     Icon(
-                        Icons.Filled.Power,
+                        imageVector = Icons.Rounded.Power,
                         contentDescription = null,
-                        Modifier.size(ButtonDefaults.IconSize),
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
                     )
                 },
-                label = { Text(stringResource(R.string.autorun)) },
-                secondaryLabel = { Text(stringResource(R.string.autorun_description)) },
+                label = {
+                    Text(
+                        text = stringResource(R.string.autorun),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                secondaryLabel = {
+                    Text(
+                        text = stringResource(R.string.autorun_description),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 transformation = SurfaceTransformation(transformationSpec),
-                modifier = listItem(transformationSpec, minListPadding = true),
+                modifier = buttonListItem(transformationSpec),
             )
         }
-        item {
+        item(key = "auto-reboot") {
             SwitchButton(
                 checked = state.autoReboot,
                 onCheckedChange = onAutoRebootChange,
                 icon = {
                     Icon(
-                        Icons.Filled.Refresh,
+                        imageVector = Icons.Rounded.Refresh,
                         contentDescription = null,
-                        Modifier.size(ButtonDefaults.IconSize),
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
                     )
                 },
-                label = { Text(stringResource(R.string.auto_reboot)) },
-                secondaryLabel = { Text(stringResource(R.string.auto_reboot_description)) },
+                label = {
+                    Text(
+                        text = stringResource(R.string.auto_reboot),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                secondaryLabel = {
+                    Text(
+                        text = stringResource(R.string.auto_reboot_description),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 transformation = SurfaceTransformation(transformationSpec),
-                modifier = listItem(transformationSpec, minListPadding = true),
+                modifier = buttonListItem(transformationSpec),
             )
         }
-        item {
+        item(key = "last-run-log") {
             val hasLogs = state.availableLogFileNames.isNotEmpty()
+            val cardModifier = cardListItem(transformationSpec)
+            val cardTransformation = SurfaceTransformation(transformationSpec)
             val logContent: @Composable ColumnScope.() -> Unit = { LastRunLogContent(state) }
             if (hasLogs) {
                 Card(
                     onClick = onOpenLog,
-                    transformation = SurfaceTransformation(transformationSpec),
-                    contentPadding = WearLayout.cardPadding,
-                    modifier = listItem(transformationSpec, minListPadding = true),
+                    transformation = cardTransformation,
+                    modifier = cardModifier,
                     content = logContent,
                 )
-                return@item
+            } else {
+                Card(
+                    transformation = cardTransformation,
+                    modifier = cardModifier,
+                    content = logContent,
+                )
             }
-            Card(
-                transformation = SurfaceTransformation(transformationSpec),
-                contentPadding = WearLayout.cardPadding,
-                modifier = listItem(transformationSpec, minListPadding = true),
-                content = logContent,
-            )
         }
-        item {
+        item(key = "hide-warnings") {
             SwitchButton(
                 checked = state.hideWarnings,
                 onCheckedChange = { checked ->
@@ -286,58 +353,73 @@ private fun RootSettingsPage(
                 },
                 icon = {
                     Icon(
-                        Icons.Filled.NotificationsOff,
+                        imageVector = Icons.Rounded.NotificationsOff,
                         contentDescription = null,
-                        Modifier.size(ButtonDefaults.IconSize),
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
                     )
                 },
-                label = { Text(stringResource(R.string.hide_warnings)) },
+                label = {
+                    Text(
+                        text = stringResource(R.string.hide_warnings),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 transformation = SurfaceTransformation(transformationSpec),
-                modifier = listItem(transformationSpec, minListPadding = true),
+                modifier = buttonListItem(transformationSpec),
             )
         }
-        item {
-            Button(
-                colors = ButtonDefaults.filledVariantButtonColors(),
+        item(key = "about") {
+            FilledTonalButton(
                 onClick = onOpenAbout,
                 icon = {
                     Icon(
-                        Icons.Filled.Info,
+                        imageVector = Icons.Rounded.Info,
                         contentDescription = null,
-                        Modifier.size(ButtonDefaults.IconSize),
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
                     )
                 },
-                label = { Text(stringResource(R.string.about), maxLines = 1) },
+                label = {
+                    Text(
+                        text = stringResource(R.string.about),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 transformation = SurfaceTransformation(transformationSpec),
-                modifier = listItem(transformationSpec, minListPadding = true),
+                modifier = buttonListItem(transformationSpec),
             )
         }
     }
-    SystemBackDialog(
+
+    AlertDialog(
         visible = showHideWarningsConfirmation,
         onDismissRequest = { showHideWarningsConfirmation = false },
-    ) {
-        AlertDialogContent(
-            icon = {
-                Icon(Icons.Rounded.Warning, null, Modifier.size(ButtonDefaults.LargeIconSize))
-            },
-            title = { Text(stringResource(R.string.notice_risk_title)) },
-            text = { Text(stringResource(R.string.hide_warnings_confirmation)) },
-            confirmButton = {
-                AlertDialogDefaults.ConfirmButton(
-                    onClick = {
-                        showHideWarningsConfirmation = false
-                        onHideWarningsChange(true)
-                    },
-                )
-            },
-            dismissButton = {
-                AlertDialogDefaults.DismissButton(
-                    onClick = { showHideWarningsConfirmation = false },
-                )
-            },
-        )
-    }
+        transformationSpec = dialogSpec,
+        icon = {
+            Icon(
+                imageVector = Icons.Rounded.Warning,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.LargeIconSize),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        },
+        title = { Text(stringResource(R.string.notice_risk_title)) },
+        text = { Text(stringResource(R.string.hide_warnings_confirmation)) },
+        confirmButton = {
+            AlertDialogDefaults.ConfirmButton(
+                onClick = {
+                    showHideWarningsConfirmation = false
+                    onHideWarningsChange(true)
+                },
+            )
+        },
+        dismissButton = {
+            AlertDialogDefaults.DismissButton(
+                onClick = { showHideWarningsConfirmation = false },
+            )
+        },
+    )
 }
 
 @Composable
@@ -355,7 +437,18 @@ private fun suManagerSubtitle(state: UiState): String {
 
 @Composable
 private fun LastRunLogContent(state: UiState) {
-    Column(verticalArrangement = Arrangement.spacedBy(WearLayout.compactSpacing)) {
+    val contentPadding = CardDefaults.ContentPadding
+    val minContentHeight = (
+        CardDefaults.Height -
+            contentPadding.calculateTopPadding() -
+            contentPadding.calculateBottomPadding()
+        ).coerceAtLeast(0.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = minContentHeight),
+        verticalArrangement = Arrangement.spacedBy(WearLayout.compactSpacing, Alignment.CenterVertically),
+    ) {
         Text(
             text = stringResource(R.string.last_run_log),
             style = MaterialTheme.typography.labelMedium,
