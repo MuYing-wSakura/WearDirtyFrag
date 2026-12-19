@@ -1,0 +1,43 @@
+# Application startup and core Wear UI journeys for ART AOT compilation.
+# Merged with AndroidX / Wear Compose library baseline profiles during release builds
+# and rewritten by R8 to match minified class/method names.
+
+# Cold start, Activity, ViewModel, Navigation 3 routes, and theme
+HSPLcc/star0/wear/dirtyfrag/MainActivity**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/MainUiViewModel**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/AppRoute**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/LogNavigationKt**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/WearThemeKt**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/WearLayout**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/SemanticColors**->**(**)**
+
+# Core state, kernel detection, root status, and run log persistence
+HSPLcc/star0/wear/dirtyfrag/UiState**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/UiStateKt**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/KernelSupport**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/RootState**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/RunLog**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/SuManagerEntry**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/LocalizedLogLines**->**(**)**
+
+# Home & Settings pager, status card, and shared list components
+HSPLcc/star0/wear/dirtyfrag/RootScreenKt**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/StatusCardKt**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/HomeStatusBarKt**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/HomeStatusModel**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/HomeStatusDialogModel**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/HomeStatusKind**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/HomeStatusTone**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/HomePageItemsKt**->**(**)**
+HSPLcc/star0/wear/dirtyfrag/ListItemsKt**->**(**)**
+
+# Frequently visited sub-screens (run progress, logs, dialogs, about)
+PLcc/star0/wear/dirtyfrag/RunScreenKt**->**(**)**
+PLcc/star0/wear/dirtyfrag/LogScreenKt**->**(**)**
+PLcc/star0/wear/dirtyfrag/LogLine**->**(**)**
+PLcc/star0/wear/dirtyfrag/LogMenuScreenKt**->**(**)**
+PLcc/star0/wear/dirtyfrag/SuManagerDialogKt**->**(**)**
+PLcc/star0/wear/dirtyfrag/AboutScreenKt**->**(**)**
+PLcc/star0/wear/dirtyfrag/QrCodeScreenKt**->**(**)**
+PLcc/star0/wear/dirtyfrag/TipCodeScreenKt**->**(**)**
+PLcc/star0/wear/dirtyfrag/LinkQrCode**->**(**)**

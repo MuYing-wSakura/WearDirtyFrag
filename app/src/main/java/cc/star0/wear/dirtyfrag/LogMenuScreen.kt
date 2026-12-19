@@ -50,7 +50,7 @@ fun LogMenuScreen(
     val clipLabel = stringResource(R.string.last_run_log)
 
     WearScreenList(stringResource(R.string.log_menu), modifier, onBack = onBack) { spec ->
-        item(key = "select-log") {
+        item(key = "select-log", contentType = "action-button") {
             FilledTonalButton(
                 enabled = logFileNames.isNotEmpty(),
                 onClick = {
@@ -74,7 +74,7 @@ fun LogMenuScreen(
                 )
             }
         }
-        item(key = "copy") {
+        item(key = "copy", contentType = "action-button") {
             FilledTonalButton(
                 enabled = hasLogText,
                 onClick = {
@@ -102,7 +102,7 @@ fun LogMenuScreen(
                 )
             }
         }
-        item(key = "save") {
+        item(key = "save", contentType = "action-button") {
             FilledTonalButton(
                 enabled = hasLogText,
                 onClick = onSave,
@@ -123,7 +123,7 @@ fun LogMenuScreen(
                 )
             }
         }
-        item(key = "export") {
+        item(key = "export", contentType = "action-button") {
             FilledTonalButton(
                 enabled = hasLogText,
                 onClick = onExport,
@@ -167,6 +167,7 @@ fun LogMenuScreen(
         items(
             count = logFileNames.size,
             key = { index -> logFileNames[index] },
+            contentType = { "log-radio" },
         ) { index ->
             val fileName = logFileNames[index]
             RadioButton(

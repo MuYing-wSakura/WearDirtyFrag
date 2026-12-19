@@ -1,6 +1,5 @@
 package cc.star0.wear.dirtyfrag
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
@@ -8,9 +7,6 @@ import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -19,6 +15,7 @@ import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import kotlinx.coroutines.launch
@@ -33,8 +30,10 @@ fun LogScreen(
 ) {
     val listState = rememberTransformingLazyColumnState()
     val scope = rememberCoroutineScope()
-    val canScrollForward by remember(listState) { derivedStateOf { listState.canScrollForward } }
-    val canScrollBackward by remember(listState) { derivedStateOf { listState.canScrollBackward } }
+    val headerColor = MaterialTheme.colorScheme.primary
+    val bodyColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val headerStyle = MaterialTheme.typography.labelMedium
+    val bodyStyle = MaterialTheme.typography.bodySmall
 
     LaunchedEffect(selectedLogFileName) {
         listState.scrollToItem(0)
@@ -46,7 +45,7 @@ fun LogScreen(
         onBack = onBack,
         listState = listState,
     ) { spec ->
-        item(key = "log-menu") {
+        item(key = "log-menu", contentType = "action-button") {
             FilledTonalButton(
                 onClick = onOpenMenu,
                 icon = { Icon(Icons.Rounded.MoreVert, null, Modifier.size(ButtonDefaults.IconSize)) },
@@ -61,7 +60,7 @@ fun LogScreen(
             }
         }
         if (lines.isNotEmpty()) {
-            item(key = "jump-to-end") {
+            item(key = "jump-to-end", contentType = "action-button") {
                 FilledTonalButton(
                     onClick = {
                         scope.launch {
@@ -69,7 +68,7 @@ fun LogScreen(
                             listState.animateScrollToItem(lastIndex)
                         }
                     },
-                    enabled = canScrollForward,
+                    enabled = listState.canScrollForward,
                     icon = { Icon(Icons.Rounded.ArrowDownward, null, Modifier.size(ButtonDefaults.IconSize)) },
                     modifier = buttonListItem(spec),
                     transformation = SurfaceTransformation(spec),
@@ -81,11 +80,11 @@ fun LogScreen(
                     )
                 }
             }
-            logLineItems(lines, spec)
-            item(key = "jump-to-start") {
+            logLineItems(lines, spec, headerColor, bodyColor, headerStyle, bodyStyle)
+            item(key = "jump-to-start", contentType = "action-button") {
                 FilledTonalButton(
                     onClick = { scope.launch { listState.animateScrollToItem(0) } },
-                    enabled = canScrollBackward,
+                    enabled = listState.canScrollBackward,
                     icon = { Icon(Icons.Rounded.ArrowUpward, null, Modifier.size(ButtonDefaults.IconSize)) },
                     modifier = buttonListItem(spec),
                     transformation = SurfaceTransformation(spec),
@@ -98,8 +97,8 @@ fun LogScreen(
                 }
             }
         } else {
-            item(key = "log-empty") {
-                Box(modifier = listTextItem(spec)) { LogEmptyState() }
+            item(key = "log-empty", contentType = "empty-state") {
+                LogEmptyState(modifier = listTextItem(spec))
             }
         }
     }

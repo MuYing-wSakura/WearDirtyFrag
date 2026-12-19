@@ -169,7 +169,7 @@ internal fun WearScreenList(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(WearLayout.itemSpacing),
         ) {
-            item(key = "page-header") { PageHeader(title, spec) }
+            item(key = "page-header", contentType = "page-header") { PageHeader(title, spec) }
             content(spec)
         }
     }
@@ -238,18 +238,21 @@ private fun TransformingLazyColumnItemScope.PageHeader(title: String, spec: Tran
 internal fun TransformingLazyColumnScope.logLineItems(
     lines: List<LogLine>,
     spec: TransformationSpec,
+    headerColor: Color,
+    bodyColor: Color,
+    headerStyle: TextStyle,
+    bodyStyle: TextStyle,
 ) {
     items(
         count = lines.size,
-        key = { index -> "log-$index-${lines[index].header}-${lines[index].text.hashCode()}" },
+        key = { index -> index },
+        contentType = { index -> if (lines[index].header) "log-header" else "log-line" },
     ) { index ->
         val line = lines[index]
         Text(
             text = line.text,
-            color = if (line.header) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-            style = if (line.header) MaterialTheme.typography.labelMedium
-            else MaterialTheme.typography.bodySmall,
+            color = if (line.header) headerColor else bodyColor,
+            style = if (line.header) headerStyle else bodyStyle,
             fontFamily = FontFamily.Monospace,
             modifier = listTextItem(spec).padding(horizontal = WearLayout.sectionPadding),
         )
@@ -257,9 +260,9 @@ internal fun TransformingLazyColumnScope.logLineItems(
 }
 
 @Composable
-internal fun LogEmptyState() {
+internal fun LogEmptyState(modifier: Modifier = Modifier) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+        modifier = modifier.fillMaxWidth().padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(

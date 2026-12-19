@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -32,8 +32,10 @@ fun SuManagerDialog(
     onDismiss: () -> Unit,
 ) {
     var pendingPkg by rememberSaveable { mutableStateOf(selectedPkg) }
-    LaunchedEffect(visible, selectedPkg) {
-        if (visible) pendingPkg = selectedPkg
+    if (visible) {
+        SideEffect(selectedPkg) {
+            pendingPkg = selectedPkg
+        }
     }
 
     val spec = rememberTransformationSpec()
@@ -81,6 +83,7 @@ fun SuManagerDialog(
             items(
                 count = managers.size,
                 key = { index -> managers[index].packageName },
+                contentType = { "su-manager-radio" },
             ) { index ->
                 val entry = managers[index]
                 val selected = entry.packageName == pendingPkg

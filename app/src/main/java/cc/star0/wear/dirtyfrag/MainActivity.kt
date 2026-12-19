@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
@@ -36,7 +37,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -46,6 +47,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewModelScope
+import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -57,11 +61,17 @@ import androidx.wear.compose.material3.ConfirmationDialogDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SuccessConfirmationDialog
 import androidx.wear.compose.material3.confirmationDialogCurvedText
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 internal class MainUiViewModel : ViewModel() {
     val state = UiState()
     var initialized = false
+    var startingRun = false
+    var suManagerLoadGen = 0
+    var logLoadGen = 0
     var suManagers by mutableStateOf(listOf<SuManagerEntry>())
     var showSuManagerDialog by mutableStateOf(false)
     var showRunSuccessDialog by mutableStateOf(false)
@@ -73,16 +83,16 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var ui: MainUiViewModel
     private var deCtx: Context? = null
+    private var skipNextResumeVisibilityCheck = false
 
     private val packageVisibilityLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) {
-        state.hasPackageVisibility = hasPackageVisibility()
-        if (state.hasPackageVisibility) {
-            loadSuManagers()
-        } else {
-            Toast.makeText(this, R.string.query_all_packages_denied, Toast.LENGTH_LONG).show()
-        }
+        refreshPackageVisibility(
+            requestIfDenied = false,
+            forceReloadManagers = true,
+            showDeniedToast = true,
+        )
     }
 
     private val state: UiState
@@ -96,10 +106,14 @@ class MainActivity : ComponentActivity() {
 
         if (!ui.initialized) {
             ui.initialized = true
+            skipNextResumeVisibilityCheck = true
             state.kernelSupport = kernelSupportNow(this)
-            ensureQueryAllPackages()
-            loadSuManagers()
             loadPrefs()
+            refreshPackageVisibility(
+                requestIfDenied = true,
+                forceReloadManagers = true,
+                showDeniedToast = false,
+            )
         }
 
         setContent {
@@ -113,32 +127,37 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (skipNextResumeVisibilityCheck) {
+            skipNextResumeVisibilityCheck = false
+            return
+        }
         if (deCtx != null) {
-            val hadVisibility = state.hasPackageVisibility
-            state.hasPackageVisibility = hasPackageVisibility()
-            if (state.hasPackageVisibility && !hadVisibility) loadSuManagers()
+            refreshPackageVisibility(
+                requestIfDenied = false,
+                forceReloadManagers = false,
+                showDeniedToast = false,
+            )
         }
     }
 
     @Composable
     private fun AppNavHost() {
         val backStack = rememberNavBackStack(AppRoute.Root)
-        LaunchedEffect(ui.pendingOpenRunProgress) {
-            if (ui.pendingOpenRunProgress) {
+        if (ui.pendingOpenRunProgress) {
+            SideEffect(Unit) {
                 ui.pendingOpenRunProgress = false
                 backStack.navigateToRunProgress()
             }
         }
-        LaunchedEffect(ui.pendingReturnHome) {
-            if (ui.pendingReturnHome) {
+        if (ui.pendingReturnHome) {
+            SideEffect(Unit) {
                 backStack.popToRoot()
             }
         }
 
-        val activeRoute = backStack.lastOrNull()
         val entries = entryProvider<NavKey> {
             entry<AppRoute.Root> { route ->
-                WearNavEntry(active = activeRoute == route) {
+                WearNavEntry(backStack = backStack, route = route) {
                     RootScreen(
                         state = state,
                         onRunConfirmed = { startRun() },
@@ -173,7 +192,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             entry<AppRoute.RunProgress> { route ->
-                WearNavEntry(active = activeRoute == route) {
+                WearNavEntry(backStack = backStack, route = route) {
                     RunProgressScreen(
                         state = state,
                         onOpenLog = { backStack.navigateFrom(AppRoute.RunProgress, AppRoute.RunLog) },
@@ -181,7 +200,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             entry<AppRoute.RunLog> { route ->
-                WearNavEntry(active = activeRoute == route) {
+                WearNavEntry(backStack = backStack, route = route) {
                     RunLogScreen(
                         state = state,
                         onBack = { backStack.popFrom(AppRoute.RunLog) },
@@ -189,7 +208,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             entry<AppRoute.Log> { route ->
-                WearNavEntry(active = activeRoute == route) {
+                WearNavEntry(backStack = backStack, route = route) {
                     LogScreen(
                         lines = state.selectedLogLines,
                         selectedLogFileName = state.selectedLogFileName,
@@ -199,9 +218,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
             entry<AppRoute.LogMenu> { route ->
-                WearNavEntry(active = activeRoute == route) {
+                WearNavEntry(backStack = backStack, route = route) {
                     LogMenuScreen(
-                        rawText = selectedLogText(),
+                        rawText = state.selectedLogRawText,
                         logFileNames = state.availableLogFileNames,
                         selectedLogFileName = state.selectedLogFileName,
                         onSelectLog = { fileName ->
@@ -218,7 +237,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             entry<AppRoute.About> { route ->
-                WearNavEntry(active = activeRoute == route) {
+                WearNavEntry(backStack = backStack, route = route) {
                     AboutScreen(
                         onOpenUrl = { url -> openUrl(url) },
                         onShowQrCode = { url -> backStack.navigateFrom(AppRoute.About, AppRoute.AboutQr(url)) },
@@ -228,12 +247,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
             entry<AppRoute.AboutTip> { route ->
-                WearNavEntry(active = activeRoute == route) {
+                WearNavEntry(backStack = backStack, route = route) {
                     TipCodeScreen(onBack = { backStack.popFrom(AppRoute.AboutTip) })
                 }
             }
             entry<AppRoute.AboutQr> { route ->
-                WearNavEntry(active = activeRoute == route) {
+                WearNavEntry(backStack = backStack, route = route) {
                     QrCodeScreen(
                         url = route.url,
                         onBack = { backStack.popFrom(route) },
@@ -245,31 +264,18 @@ class MainActivity : ComponentActivity() {
         NavDisplay(
             backStack = backStack,
             onBack = { backStack.popFrom() },
-            transitionSpec = {
-                (slideInHorizontally(spring(0.8f, 300f)) { it / 2 } +
-                    scaleIn(spring(1f, 500f), initialScale = 0.8f) +
-                    fadeIn(spring(1f, 1500f))) togetherWith
-                    (scaleOut(spring(1f, 150f), targetScale = 0.85f) +
-                        slideOutHorizontally(spring(0.8f, 200f)) { -it / 2 } +
-                        fadeOut(spring(1f, 1500f)))
-            },
-            popTransitionSpec = {
-                (slideInHorizontally(tween(easing = LinearEasing)) { -it / 2 } +
-                    scaleIn(tween(easing = LinearEasing), initialScale = 0.8f) +
-                    fadeIn(tween(easing = LinearEasing), initialAlpha = 0.5f)) togetherWith
-                    (slideOutHorizontally(tween(easing = LinearEasing)) { it } +
-                        scaleOut(tween(easing = LinearEasing), targetScale = 0.8f))
-            },
-            predictivePopTransitionSpec = {
-                (slideInHorizontally(tween(easing = LinearEasing)) { -it / 2 } +
-                    scaleIn(tween(easing = LinearEasing), initialScale = 0.8f) +
-                    fadeIn(tween(easing = LinearEasing), initialAlpha = 0.5f)) togetherWith
-                    (slideOutHorizontally(tween(easing = LinearEasing)) { it } +
-                        scaleOut(tween(easing = LinearEasing), targetScale = 0.8f))
-            },
+            transitionSpec = { navForwardTransition },
+            popTransitionSpec = { navPopTransition },
+            predictivePopTransitionSpec = { navPopTransition },
             entryProvider = entries,
         )
 
+        SuManagerDialogHost()
+        RunSuccessDialogHost()
+    }
+
+    @Composable
+    private fun SuManagerDialogHost() {
         SuManagerDialog(
             visible = ui.showSuManagerDialog,
             managers = ui.suManagers,
@@ -280,7 +286,10 @@ class MainActivity : ComponentActivity() {
             },
             onDismiss = { ui.showSuManagerDialog = false },
         )
+    }
 
+    @Composable
+    private fun RunSuccessDialogHost() {
         val runSuccessText = stringResource(R.string.run_success_confirmation)
         val curvedTextStyle = ConfirmationDialogDefaults.curvedTextStyle
         SuccessConfirmationDialog(
@@ -292,9 +301,11 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun WearNavEntry(
-        active: Boolean,
+        backStack: NavBackStack<NavKey>,
+        route: NavKey,
         content: @Composable () -> Unit,
     ) {
+        val active = backStack.lastOrNull() == route
         val screenActive = active && LocalScreenIsActive.current
         CompositionLocalProvider(LocalScreenIsActive provides screenActive) {
             Box(
@@ -344,77 +355,112 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startRun() {
-        if (!state.runEnabled) return
-        if (!RunLog.beginRun(this)) {
-            Toast.makeText(this, R.string.log_prepare_failed, Toast.LENGTH_LONG).show()
-            return
-        }
-        state.running = true
-        state.failed = false
-        state.rootAuthorizationPending = false
-        ui.showRunSuccessDialog = false
-        ui.pendingReturnHome = false
-        state.runStep = 0
-        state.logLines = listOf(LogLine(LOG_HEADER, true))
-        RunLog.append(this, LOG_HEADER)
-        state.selectedLogFileName = RunLog.CURRENT_FILE_NAME
-        state.lastRunLines = parseRunLog(RunLog.CURRENT_FILE_NAME)
-        refreshRunLogs()
-        state.selectedLogLines = state.lastRunLines
-        prefs().edit().putInt(PREF_LOG_BOOT_COUNT, bootCount()).apply()
-        prefs().edit().putBoolean(PREF_LAST_RUN_SUCCESS, false).apply()
-        ui.pendingOpenRunProgress = true
-        val intent = Intent(this, JailbreakService::class.java)
-            .putExtra(JailbreakService.EXTRA_AUTO_REBOOT, state.autoReboot)
-            .putExtra(
-                JailbreakService.EXTRA_REPLY,
-                Messenger(object : Handler(Looper.getMainLooper()) {
-                    override fun handleMessage(m: Message) {
-                        when (m.what) {
-                            JailbreakService.MSG_LOG -> onReportText(m.data.getString("log") ?: "")
-                            JailbreakService.MSG_DONE -> finishRun(m.arg1)
+        if (!state.runEnabled || ui.startingRun) return
+        ui.startingRun = true
+        val appCtx = applicationContext
+        val currentBoot = bootCount()
+        lifecycleScope.launch {
+            val prepared = withContext(Dispatchers.IO) {
+                if (!RunLog.beginRun(appCtx)) return@withContext null
+                RunLog.append(appCtx, LOG_HEADER)
+                val recent = RunLog.recentFileNames(appCtx)
+                val raw = RunLog.read(appCtx, RunLog.CURRENT_FILE_NAME)
+                val parsed = parseRunLogText(appCtx, raw)
+                Triple(recent, raw, parsed)
+            }
+            ui.startingRun = false
+            if (prepared == null) {
+                Toast.makeText(this@MainActivity, R.string.log_prepare_failed, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val (recent, raw, parsed) = prepared
+            ui.logLoadGen++
+            state.running = true
+            state.failed = false
+            state.rootAuthorizationPending = false
+            ui.showRunSuccessDialog = false
+            ui.pendingReturnHome = false
+            state.runStep = 0
+            state.logLines = listOf(LogLine(LOG_HEADER, true))
+            state.availableLogFileNames = recent
+            state.selectedLogFileName = RunLog.CURRENT_FILE_NAME
+            state.lastRunLines = parsed
+            state.selectedLogLines = parsed
+            state.selectedLogRawText = raw
+            prefs().edit().putInt(PREF_LOG_BOOT_COUNT, currentBoot).apply()
+            prefs().edit().putBoolean(PREF_LAST_RUN_SUCCESS, false).apply()
+            ui.pendingOpenRunProgress = true
+            val intent = Intent(this@MainActivity, JailbreakService::class.java)
+                .putExtra(JailbreakService.EXTRA_AUTO_REBOOT, state.autoReboot)
+                .putExtra(
+                    JailbreakService.EXTRA_REPLY,
+                    Messenger(object : Handler(Looper.getMainLooper()) {
+                        override fun handleMessage(m: Message) {
+                            when (m.what) {
+                                JailbreakService.MSG_LOG -> onReportText(m.data.getString("log") ?: "")
+                                JailbreakService.MSG_DONE -> finishRun(m.arg1)
+                            }
                         }
-                    }
-                }),
-            )
-        startService(intent)
+                    }),
+                )
+            startService(intent)
+        }
     }
 
     private fun finishRun(rc: Int) {
         state.running = false
         val rooted = rc == 0 || RootState.state() == RootState.State.ROOTED
+        val hooked = !rooted && RootState.hooked()
         state.rooted = rooted
-        state.rootAuthorizationPending = !rooted && RootState.hooked()
-        state.hookedNoRoot = !rooted && RootState.hooked()
-        state.failed = !rooted && !RootState.hooked()
+        state.rootAuthorizationPending = hooked
+        state.hookedNoRoot = hooked
+        state.failed = !rooted && !hooked
         if (rooted) {
             ui.showRunSuccessDialog = true
         }
-        refreshRunLogs()
-        state.lastRunLines = parseRunLog(RunLog.CURRENT_FILE_NAME)
-        if (state.selectedLogFileName == RunLog.CURRENT_FILE_NAME) {
-            state.selectedLogLines = state.lastRunLines
+        val appCtx = applicationContext
+        val gen = ++ui.logLoadGen
+        ui.viewModelScope.launch {
+            val (recent, raw, parsed) = withContext(Dispatchers.IO) {
+                val names = RunLog.recentFileNames(appCtx)
+                val currentRaw = RunLog.read(appCtx, RunLog.CURRENT_FILE_NAME)
+                val currentParsed = parseRunLogText(appCtx, currentRaw)
+                Triple(names, currentRaw, currentParsed)
+            }
+            if (gen != ui.logLoadGen) return@launch
+            state.availableLogFileNames = recent
+            if (state.selectedLogFileName !in recent) {
+                state.selectedLogFileName = recent.firstOrNull()
+            }
+            state.lastRunLines = parsed
+            if (state.selectedLogFileName == RunLog.CURRENT_FILE_NAME) {
+                state.selectedLogLines = parsed
+                state.selectedLogRawText = raw
+            }
         }
     }
 
     private fun onReportText(msg: String) {
-        msg.split("\n").forEach { line -> driveProgress(line.trim()) }
-        msg.split("\n")
-            .map { it.trim() }
-            .filter { t ->
-                when {
-                    t.isEmpty() -> false
-                    t.matches(Regex("\\d+\\s*([\u2026]|\\.{3})?")) -> false
-                    t.contains("hook=") -> false
-                    t == "ksud start: SUCCESS" -> false
-                    t.contains("ERROR - ") -> false
-                    else -> true
-                }
+        val rawLines = msg.split("\n")
+        val appended = ArrayList<LogLine>(rawLines.size)
+        for (rawLine in rawLines) {
+            val t = rawLine.trim()
+            if (t.isEmpty()) continue
+            driveProgress(t)
+            if (LOG_STEP_DOTS_REGEX.matches(t) ||
+                t.contains("hook=") ||
+                t == "ksud start: SUCCESS" ||
+                t.contains("ERROR - ")
+            ) {
+                continue
             }
-            .forEach { t ->
-                val stripped = t.replace(Regex("\\+0x[0-9a-fA-F]+$"), "")
-                appendLog(stripHeader(stripped))
-            }
+            val stripped = LOG_OFFSET_REGEX.replace(t, "")
+            val clean = stripHeader(stripped)
+            appended.add(LogLine(localizeLogLine(clean), isHeader(clean)))
+        }
+        if (appended.isNotEmpty()) {
+            state.logLines = state.logLines + appended
+        }
     }
 
     private fun driveProgress(t: String) {
@@ -453,13 +499,8 @@ class MainActivity : ComponentActivity() {
         if (step > state.runStep) state.runStep = step
     }
 
-    private fun appendLog(line: String) {
-        val isHeader = isHeader(line)
-        state.logLines = state.logLines + LogLine(localizeLogLine(line), isHeader)
-    }
-
     private fun stripHeader(t: String): String {
-        val m = Regex("^===\\s*(.*?)\\s*===$").find(t) ?: return t
+        val m = LOG_HEADER_REGEX.find(t) ?: return t
         return m.groupValues[1].uppercase().let {
             if (it == "EXPLOIT (PATCHING FILES)") "PATCHING" else it
         }
@@ -480,108 +521,140 @@ class MainActivity : ComponentActivity() {
             -1
         }
 
-    private fun restoreLastLog() {
-        refreshRunLogs()
-        var latestFileName = state.availableLogFileNames.firstOrNull()
-        if (latestFileName == null) {
-            state.lastRunLines = emptyList()
-            state.logLines = emptyList()
-            state.selectedLogFileName = null
-            state.selectedLogLines = emptyList()
-            return
-        }
+    private fun restoreLastLogAndStatusAsync() {
+        val appCtx = applicationContext
+        val currentBoot = bootCount()
         val savedBoot = prefs().getInt(PREF_LOG_BOOT_COUNT, -1)
-        if (savedBoot != bootCount()) {
-            try {
-                RunLog.append(
-                    this,
-                    latestFileName,
-                    "=== log preserved from a previous boot (device restarted mid-run) ===",
-                )
-            } catch (e: Exception) {
-                Log.e(TAG, "append preserved marker failed", e)
-            }
-            prefs().edit()
-                .putInt(PREF_LOG_BOOT_COUNT, bootCount())
-                .putBoolean(PREF_LAST_RUN_SUCCESS, false)
-                .apply()
-            refreshRunLogs()
-            latestFileName = state.availableLogFileNames.firstOrNull() ?: latestFileName
-        }
-        try {
-            val parsed = parseRunLog(latestFileName)
-            state.lastRunLines = parsed
-            state.logLines = parsed
-            state.selectedLogFileName = latestFileName
-            state.selectedLogLines = parsed
-        } catch (e: Exception) {
-            Log.e(TAG, "restore latest run log failed", e)
-        }
-    }
-
-    private fun readRunLog(fileName: String): String {
-        val raw = RunLog.read(this, fileName).trim()
-        return Regex("(===\\s*exploit\\s+(?:success|failed[^=]*)\\s*===)")
-            .replace(raw) { m -> m.value.lowercase() }
-    }
-
-    private fun parseRunLog(fileName: String): List<LogLine> {
-        return try {
-            readRunLog(fileName).split("\n").mapNotNull { line ->
-                val t = line.trim()
-                when {
-                    t.isEmpty() || t == "LAST RUN" || t == "EXPLOIT SUCCESS" -> null
-                    else -> LogLine(localizeLogLine(t), isHeader(t))
+        val gen = ++ui.logLoadGen
+        ui.viewModelScope.launch {
+            val loaded = withContext(Dispatchers.IO) {
+                var recent = RunLog.recentFileNames(appCtx)
+                var latestFileName = recent.firstOrNull()
+                if (latestFileName != null && savedBoot != currentBoot) {
+                    try {
+                        RunLog.append(
+                            appCtx,
+                            latestFileName,
+                            "=== log preserved from a previous boot (device restarted mid-run) ===",
+                        )
+                    } catch (e: Exception) {
+                        Log.e(TAG, "append preserved marker failed", e)
+                    }
+                    appCtx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                        .putInt(PREF_LOG_BOOT_COUNT, currentBoot)
+                        .putBoolean(PREF_LAST_RUN_SUCCESS, false)
+                        .apply()
+                    recent = RunLog.recentFileNames(appCtx)
+                    latestFileName = recent.firstOrNull() ?: latestFileName
                 }
+                val raw = if (latestFileName != null) RunLog.read(appCtx, latestFileName) else ""
+                val parsed = if (latestFileName != null) {
+                    try {
+                        parseRunLogText(appCtx, raw)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "restore latest run log failed", e)
+                        emptyList()
+                    }
+                } else {
+                    emptyList()
+                }
+                val rootState = RootState.state()
+                val bootAutorunOk = rootState == RootState.State.NOT_HOOKED &&
+                    bootAutorunSucceededThisBoot(appCtx, currentBoot)
+                InitialDiskState(
+                    recent = recent,
+                    latestFileName = latestFileName,
+                    raw = raw,
+                    parsed = parsed,
+                    rootState = rootState,
+                    bootAutorunOk = bootAutorunOk,
+                )
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "parse run log failed: $fileName", e)
-            emptyList()
+            if (state.running) return@launch
+            if (gen == ui.logLoadGen) {
+                state.availableLogFileNames = loaded.recent
+                state.selectedLogFileName = loaded.latestFileName
+                state.lastRunLines = loaded.parsed
+                state.logLines = loaded.parsed
+                state.selectedLogLines = loaded.parsed
+                state.selectedLogRawText = loaded.raw
+            }
+            applyRestoredStatus(loaded.rootState, loaded.bootAutorunOk)
         }
     }
 
-    private fun refreshRunLogs() {
-        state.availableLogFileNames = RunLog.recentFileNames(this)
-        if (state.selectedLogFileName !in state.availableLogFileNames) {
-            state.selectedLogFileName = state.availableLogFileNames.firstOrNull()
+    private fun parseRunLogText(ctx: Context, raw: String): List<LogLine> {
+        val normalized = LOG_RESULT_HEADER_REGEX.replace(raw.trim()) { m -> m.value.lowercase() }
+        return normalized.split("\n").mapNotNull { line ->
+            val t = line.trim()
+            when {
+                t.isEmpty() || t == "LAST RUN" || t == "EXPLOIT SUCCESS" -> null
+                else -> LogLine(LocalizedLogLines.localize(ctx, t), isHeader(t))
+            }
         }
     }
 
     private fun openLatestLog(openPage: () -> Unit) {
-        refreshRunLogs()
-        val latest = state.availableLogFileNames.firstOrNull() ?: return
-        selectLog(latest)
-        openPage()
+        val appCtx = applicationContext
+        val gen = ++ui.logLoadGen
+        lifecycleScope.launch {
+            val loaded = withContext(Dispatchers.IO) {
+                val recent = RunLog.recentFileNames(appCtx)
+                val latest = recent.firstOrNull() ?: return@withContext null
+                val raw = RunLog.read(appCtx, latest)
+                val parsed = parseRunLogText(appCtx, raw)
+                LoadedLog(recent = recent, fileName = latest, raw = raw, parsed = parsed)
+            } ?: return@launch
+            if (gen != ui.logLoadGen) return@launch
+            state.availableLogFileNames = loaded.recent
+            state.selectedLogFileName = loaded.fileName
+            state.selectedLogLines = loaded.parsed
+            state.selectedLogRawText = loaded.raw
+            openPage()
+        }
     }
 
     private fun selectLog(fileName: String) {
         if (fileName !in state.availableLogFileNames) return
+        val appCtx = applicationContext
+        val gen = ++ui.logLoadGen
         state.selectedLogFileName = fileName
-        state.selectedLogLines = parseRunLog(fileName)
+        ui.viewModelScope.launch {
+            val (raw, parsed) = withContext(Dispatchers.IO) {
+                val text = RunLog.read(appCtx, fileName)
+                text to parseRunLogText(appCtx, text)
+            }
+            if (gen != ui.logLoadGen) return@launch
+            state.selectedLogLines = parsed
+            state.selectedLogRawText = raw
+        }
     }
 
-    private fun selectedLogText(): String =
-        state.selectedLogFileName?.let { RunLog.read(this, it) }.orEmpty()
-
     private fun saveLogToDownloads() {
-        val log = selectedLogText()
+        val log = state.selectedLogRawText
         if (log.isBlank()) return
-        try {
-            val values = ContentValues().apply {
-                put(
-                    MediaStore.Downloads.DISPLAY_NAME,
-                    state.selectedLogFileName ?: RunLog.CURRENT_FILE_NAME,
-                )
-                put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+        val displayName = state.selectedLogFileName ?: RunLog.CURRENT_FILE_NAME
+        val resolver = applicationContext.contentResolver
+        lifecycleScope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                try {
+                    val values = ContentValues().apply {
+                        put(MediaStore.Downloads.DISPLAY_NAME, displayName)
+                        put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                    }
+                    val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                        ?: return@withContext false
+                    resolver.openOutputStream(uri)?.use { out ->
+                        out.write(log.toByteArray(Charsets.UTF_8))
+                    }
+                    true
+                } catch (e: Exception) {
+                    Log.e(TAG, "save log failed", e)
+                    false
+                }
             }
-            val uri = contentResolver.insert(
-                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                values,
-            ) ?: return
-            contentResolver.openOutputStream(uri)?.use { out ->
-                out.write(log.toByteArray(Charsets.UTF_8))
-            }
-            Toast.makeText(this, R.string.log_saved, Toast.LENGTH_SHORT).show()
+            if (!saved) return@launch
+            Toast.makeText(this@MainActivity, R.string.log_saved, Toast.LENGTH_SHORT).show()
             try {
                 startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
             } catch (_: ActivityNotFoundException) {
@@ -589,13 +662,11 @@ class MainActivity : ComponentActivity() {
             } catch (_: SecurityException) {
                 // Ignore if launching Downloads is restricted.
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "save log failed", e)
         }
     }
 
     private fun shareLogText() {
-        val log = selectedLogText()
+        val log = state.selectedLogRawText
         if (log.isBlank()) return
         try {
             Toast.makeText(this, R.string.log_sharing, Toast.LENGTH_SHORT).show()
@@ -629,8 +700,7 @@ class MainActivity : ComponentActivity() {
         state.running = false
         persistBootSettings(autorun = state.autorun, autoSoftReboot = state.autoReboot)
         setBootReceiverEnabled(state.autorun)
-        restoreLastLog()
-        restoreStatus()
+        restoreLastLogAndStatusAsync()
     }
 
     private fun persistBootSettings(
@@ -663,12 +733,12 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private fun restoreStatus() {
+    private fun applyRestoredStatus(rootState: RootState.State, bootAutorunOk: Boolean) {
         state.rooted = false
         state.hookedNoRoot = false
         state.rootAuthorizationPending = false
         state.failed = false
-        when (RootState.state()) {
+        when (rootState) {
             RootState.State.ROOTED -> {
                 state.rooted = true
             }
@@ -677,17 +747,17 @@ class MainActivity : ComponentActivity() {
                 state.hookedNoRoot = true
             }
             RootState.State.NOT_HOOKED -> {
-                if (bootAutorunSucceededThisBoot()) {
+                if (bootAutorunOk) {
                     state.rootAuthorizationPending = true
                 }
             }
         }
     }
 
-    private fun bootAutorunSucceededThisBoot(): Boolean {
-        val currentBoot = bootCount()
+    private fun bootAutorunSucceededThisBoot(appCtx: Context, currentBoot: Int): Boolean {
         if (currentBoot < 0) return false
-        val bootPrefs = deCtx!!.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val bootPrefs = appCtx.createDeviceProtectedStorageContext()
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return bootPrefs.getBoolean(PREF_BOOT_AUTORUN_SUCCESS, false) &&
             bootPrefs.getInt(PREF_BOOT_AUTORUN_COUNT, -1) == currentBoot
     }
@@ -699,11 +769,11 @@ class MainActivity : ComponentActivity() {
         e.apply()
     }
 
-    private fun scanSuManagers(ctx: Context): List<SuManagerEntry> {
+    private fun scanSuManagers(ctx: Context, apps: List<ApplicationInfo>): List<SuManagerEntry> {
         val pm = ctx.packageManager
         val self = ctx.packageName
         val found = mutableListOf<SuManagerEntry>()
-        for (ai in pm.getInstalledApplications(0)) {
+        for (ai in apps) {
             if (ai.packageName == self) continue
             val dir = ai.nativeLibraryDir ?: continue
             if (!File(dir, "libksud.so").exists()) continue
@@ -722,28 +792,90 @@ class MainActivity : ComponentActivity() {
         return found.sortedBy { it.label.lowercase() }
     }
 
-    private fun loadSuManagers() {
-        if (!state.hasPackageVisibility) {
+    private fun refreshPackageVisibility(
+        requestIfDenied: Boolean,
+        forceReloadManagers: Boolean,
+        showDeniedToast: Boolean,
+    ) {
+        val gen = ++ui.suManagerLoadGen
+        val hadVisibility = state.hasPackageVisibility
+        val permissionGranted = try {
+            checkSelfPermission(android.Manifest.permission.QUERY_ALL_PACKAGES) ==
+                PackageManager.PERMISSION_GRANTED
+        } catch (_: Exception) {
+            false
+        }
+        if (!permissionGranted) {
+            state.hasPackageVisibility = false
             ui.suManagers = emptyList()
+            if (requestIfDenied) requestPackageVisibility()
+            if (showDeniedToast) {
+                Toast.makeText(this, R.string.query_all_packages_denied, Toast.LENGTH_LONG).show()
+            }
             return
         }
-        ui.suManagers = scanSuManagers(this)
-        val saved = prefs().getString(PREF_SU_MANAGER, null)
-        state.suManagerPkg = null
-        state.suManagerLabel = null
-        state.suManagerIcon = null
-        if (saved != null) {
-            val match = ui.suManagers.firstOrNull { it.packageName == saved }
-            if (match != null) {
-                deCtx!!.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                    .edit().putString(PREF_SU_MANAGER, match.packageName).apply()
-                state.suManagerPkg = match.packageName
-                state.suManagerLabel = match.label
-                state.suManagerIcon = match.icon
-            } else {
-                prefs().edit().remove(PREF_SU_MANAGER).apply()
-                deCtx!!.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                    .edit().remove(PREF_SU_MANAGER).apply()
+        val appCtx = applicationContext
+        val shouldScanManagers = forceReloadManagers || !hadVisibility
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                val apps = try {
+                    appCtx.packageManager.getInstalledApplications(0)
+                } catch (_: Exception) {
+                    emptyList()
+                }
+                val visible = apps.size > 1
+                if (!visible) {
+                    return@withContext PackageVisibilityResult(
+                        hasVisibility = false,
+                        managers = emptyList(),
+                        matched = null,
+                        managersUpdated = true,
+                    )
+                }
+                if (!shouldScanManagers) {
+                    return@withContext PackageVisibilityResult(
+                        hasVisibility = true,
+                        managers = emptyList(),
+                        matched = null,
+                        managersUpdated = false,
+                    )
+                }
+                val scanned = scanSuManagers(appCtx, apps)
+                val cePrefs = appCtx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                val dePrefs = appCtx.createDeviceProtectedStorageContext()
+                    .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                val saved = cePrefs.getString(PREF_SU_MANAGER, null)
+                val matched = saved?.let { pkg -> scanned.firstOrNull { it.packageName == pkg } }
+                if (saved != null) {
+                    if (matched != null) {
+                        dePrefs.edit().putString(PREF_SU_MANAGER, matched.packageName).apply()
+                    } else {
+                        cePrefs.edit().remove(PREF_SU_MANAGER).apply()
+                        dePrefs.edit().remove(PREF_SU_MANAGER).apply()
+                    }
+                }
+                PackageVisibilityResult(
+                    hasVisibility = true,
+                    managers = scanned,
+                    matched = matched,
+                    managersUpdated = true,
+                )
+            }
+            if (gen != ui.suManagerLoadGen) return@launch
+            state.hasPackageVisibility = result.hasVisibility
+            if (result.managersUpdated) {
+                ui.suManagers = result.managers
+                if (result.hasVisibility) {
+                    state.suManagerPkg = result.matched?.packageName
+                    state.suManagerLabel = result.matched?.label
+                    state.suManagerIcon = result.matched?.icon
+                }
+            }
+            if (!result.hasVisibility) {
+                if (requestIfDenied) requestPackageVisibility()
+                if (showDeniedToast) {
+                    Toast.makeText(this@MainActivity, R.string.query_all_packages_denied, Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
@@ -757,23 +889,32 @@ class MainActivity : ComponentActivity() {
         state.suManagerIcon = entry.icon
     }
 
-    private fun ensureQueryAllPackages() {
-        state.hasPackageVisibility = hasPackageVisibility()
-        if (!state.hasPackageVisibility) requestPackageVisibility()
-    }
-
     private fun requestPackageVisibility() {
         packageVisibilityLauncher.launch(android.Manifest.permission.QUERY_ALL_PACKAGES)
     }
 
-    private fun hasPackageVisibility(): Boolean =
-        try {
-            checkSelfPermission(android.Manifest.permission.QUERY_ALL_PACKAGES) ==
-                PackageManager.PERMISSION_GRANTED &&
-                packageManager.getInstalledApplications(0).size > 1
-        } catch (_: Exception) {
-            false
-        }
+    private data class PackageVisibilityResult(
+        val hasVisibility: Boolean,
+        val managers: List<SuManagerEntry>,
+        val matched: SuManagerEntry?,
+        val managersUpdated: Boolean,
+    )
+
+    private data class InitialDiskState(
+        val recent: List<String>,
+        val latestFileName: String?,
+        val raw: String,
+        val parsed: List<LogLine>,
+        val rootState: RootState.State,
+        val bootAutorunOk: Boolean,
+    )
+
+    private data class LoadedLog(
+        val recent: List<String>,
+        val fileName: String,
+        val raw: String,
+        val parsed: List<LogLine>,
+    )
 
     companion object {
         private const val TAG = "dfroot"
@@ -788,5 +929,25 @@ class MainActivity : ComponentActivity() {
         private const val PREF_BOOT_AUTORUN_SUCCESS = "boot_autorun_success"
         private const val PREF_BOOT_AUTORUN_COUNT = "boot_autorun_boot_count"
         private const val LOG_HEADER = "SYSTEM"
+
+        private val LOG_STEP_DOTS_REGEX = Regex("\\d+\\s*([\u2026]|\\.{3})?")
+        private val LOG_OFFSET_REGEX = Regex("\\+0x[0-9a-fA-F]+$")
+        private val LOG_HEADER_REGEX = Regex("^===\\s*(.*?)\\s*===$")
+        private val LOG_RESULT_HEADER_REGEX = Regex("(===\\s*exploit\\s+(?:success|failed[^=]*)\\s*===)")
+
+        private val navForwardTransition =
+            (slideInHorizontally(spring(0.8f, 300f)) { it / 2 } +
+                scaleIn(spring(1f, 500f), initialScale = 0.8f) +
+                fadeIn(spring(1f, 1500f))) togetherWith
+                (scaleOut(spring(1f, 150f), targetScale = 0.85f) +
+                    slideOutHorizontally(spring(0.8f, 200f)) { -it / 2 } +
+                    fadeOut(spring(1f, 1500f)))
+
+        private val navPopTransition =
+            (slideInHorizontally(tween(easing = LinearEasing)) { -it / 2 } +
+                scaleIn(tween(easing = LinearEasing), initialScale = 0.8f) +
+                fadeIn(tween(easing = LinearEasing), initialAlpha = 0.5f)) togetherWith
+                (slideOutHorizontally(tween(easing = LinearEasing)) { it } +
+                    scaleOut(tween(easing = LinearEasing), targetScale = 0.8f))
     }
 }

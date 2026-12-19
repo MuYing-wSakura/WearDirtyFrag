@@ -2,7 +2,6 @@ package cc.star0.wear.dirtyfrag
 
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -41,11 +40,9 @@ fun WearDirtyFragTheme(content: @Composable () -> Unit) {
     val colorScheme = remember(context) {
         dynamicColorScheme(context) ?: ColorScheme()
     }
-    CompositionLocalProvider(LocalSemanticColors provides LocalSemanticColors.current) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            motionScheme = MotionScheme.expressive(),
-            content = content,
-        )
-    }
+    MaterialTheme(
+        colorScheme = colorScheme,
+        motionScheme = MotionScheme.expressive(),
+        content = content,
+    )
 }

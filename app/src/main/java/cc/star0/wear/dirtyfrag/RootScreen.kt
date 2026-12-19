@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.foundation.pager.HorizontalPager
+import androidx.wear.compose.foundation.pager.PagerState
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
@@ -73,19 +75,17 @@ fun RootScreen(
     onReturnHomeHandled: () -> Unit = {},
 ) {
     val pager = rememberPagerState(pageCount = { 2 })
-    val scope = rememberCoroutineScope()
-    BackHandler(enabled = pager.currentPage != 0) {
-        scope.launch { pager.animateScrollToPage(0) }
-    }
-    LaunchedEffect(pendingReturnHome) {
-        if (pendingReturnHome) {
+    val latestOnReturnHomeHandled by rememberUpdatedState(onReturnHomeHandled)
+    PagerBackHandler(pager = pager)
+    if (pendingReturnHome) {
+        LaunchedEffect(Unit) {
             if (pager.currentPage != 0) pager.scrollToPage(0)
-            onReturnHomeHandled()
+            latestOnReturnHomeHandled()
         }
     }
     val homeListState = rememberTransformingLazyColumnState()
     val settingsListState = rememberTransformingLazyColumnState()
-    val model = remember { Build.MODEL }
+    val model = Build.MODEL
     val kernel = remember {
         try {
             val uname = Os.uname()
@@ -94,7 +94,7 @@ fun RootScreen(
             System.getProperty("os.version").orEmpty()
         }
     }
-    val androidVersion = remember { Build.VERSION.RELEASE }
+    val androidVersion = Build.VERSION.RELEASE
 
     HorizontalPagerScaffold(pagerState = pager) {
         HorizontalPager(
@@ -111,7 +111,7 @@ fun RootScreen(
                         listState = homeListState,
                         bottomInset = 20.dp,
                     ) { transformationSpec ->
-                        item(key = "status-card") {
+                        item(key = "status-card", contentType = "status-card") {
                             StatusCard(
                                 state = state,
                                 onRunConfirmed = onRunConfirmed,
@@ -123,13 +123,13 @@ fun RootScreen(
                                 modifier = buttonListItem(transformationSpec),
                             )
                         }
-                        item(key = "device-info-header") {
+                        item(key = "device-info-header", contentType = "section-header") {
                             HomeSectionHeader(
                                 title = stringResource(R.string.device_info),
                                 spec = transformationSpec,
                             )
                         }
-                        item(key = "device-model") {
+                        item(key = "device-model", contentType = "device-row") {
                             HomeDeviceRow(
                                 label = stringResource(R.string.device_model),
                                 value = model,
@@ -137,7 +137,7 @@ fun RootScreen(
                                 modifier = cardListItem(transformationSpec),
                             )
                         }
-                        item(key = "device-kernel") {
+                        item(key = "device-kernel", contentType = "device-row-multiline") {
                             HomeDeviceRow(
                                 label = stringResource(R.string.device_kernel),
                                 value = kernel,
@@ -147,7 +147,7 @@ fun RootScreen(
                                 multilineValue = true,
                             )
                         }
-                        item(key = "device-android") {
+                        item(key = "device-android", contentType = "device-row") {
                             HomeDeviceRow(
                                 label = stringResource(R.string.device_android),
                                 value = androidVersion,
@@ -175,6 +175,14 @@ fun RootScreen(
 }
 
 @Composable
+private fun PagerBackHandler(pager: PagerState) {
+    val scope = rememberCoroutineScope()
+    BackHandler(enabled = pager.currentPage != 0) {
+        scope.launch { pager.animateScrollToPage(0) }
+    }
+}
+
+@Composable
 private fun RootSettingsPage(
     state: UiState,
     settingsListState: TransformingLazyColumnState,
@@ -194,13 +202,14 @@ private fun RootSettingsPage(
         listState = settingsListState,
         bottomInset = 20.dp,
     ) { transformationSpec ->
-        item(key = "su-manager") {
+        item(key = "su-manager", contentType = "action-button") {
+            val suManagerIcon = state.suManagerIcon
             FilledTonalButton(
                 onClick = onPickSuManager,
                 icon = {
-                    if (state.suManagerIcon != null) {
+                    if (suManagerIcon != null) {
                         ManagerIcon(
-                            drawable = state.suManagerIcon,
+                            drawable = suManagerIcon,
                             modifier = Modifier.size(ButtonDefaults.IconSize),
                         )
                     } else {
@@ -228,15 +237,16 @@ private fun RootSettingsPage(
                 modifier = buttonListItem(transformationSpec),
             )
         }
-        item(key = "run-settings-header") {
+        item(key = "run-settings-header", contentType = "section-header") {
             HomeSectionHeader(
                 title = stringResource(R.string.run_settings),
                 spec = transformationSpec,
             )
         }
-        item(key = "ksu-modules") {
+        item(key = "ksu-modules", contentType = "switch-button") {
+            val modulesEnabled = state.modulesEnabled
             SwitchButton(
-                checked = state.modulesEnabled,
+                checked = modulesEnabled,
                 onCheckedChange = onModulesChange,
                 icon = {
                     Icon(
@@ -255,7 +265,7 @@ private fun RootSettingsPage(
                 secondaryLabel = {
                     Text(
                         text = stringResource(
-                            if (state.modulesEnabled) R.string.modules_enabled
+                            if (modulesEnabled) R.string.modules_enabled
                             else R.string.modules_disabled,
                         ),
                         maxLines = 2,
@@ -266,7 +276,7 @@ private fun RootSettingsPage(
                 modifier = buttonListItem(transformationSpec),
             )
         }
-        item(key = "autorun") {
+        item(key = "autorun", contentType = "switch-button") {
             SwitchButton(
                 checked = state.autorun,
                 onCheckedChange = onAutorunChange,
@@ -295,7 +305,7 @@ private fun RootSettingsPage(
                 modifier = buttonListItem(transformationSpec),
             )
         }
-        item(key = "auto-reboot") {
+        item(key = "auto-reboot", contentType = "switch-button") {
             SwitchButton(
                 checked = state.autoReboot,
                 onCheckedChange = onAutoRebootChange,
@@ -324,7 +334,7 @@ private fun RootSettingsPage(
                 modifier = buttonListItem(transformationSpec),
             )
         }
-        item(key = "last-run-log") {
+        item(key = "last-run-log", contentType = "log-preview-card") {
             val hasLogs = state.availableLogFileNames.isNotEmpty()
             val cardModifier = cardListItem(transformationSpec)
             val cardTransformation = SurfaceTransformation(transformationSpec)
@@ -344,7 +354,7 @@ private fun RootSettingsPage(
                 )
             }
         }
-        item(key = "hide-warnings") {
+        item(key = "hide-warnings", contentType = "switch-button") {
             SwitchButton(
                 checked = state.hideWarnings,
                 onCheckedChange = { checked ->
@@ -369,7 +379,7 @@ private fun RootSettingsPage(
                 modifier = buttonListItem(transformationSpec),
             )
         }
-        item(key = "about") {
+        item(key = "about", contentType = "action-button") {
             FilledTonalButton(
                 onClick = onOpenAbout,
                 icon = {
@@ -455,7 +465,8 @@ private fun LastRunLogContent(state: UiState) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (state.lastRunLines.isEmpty()) {
+        val lastRunLines = state.lastRunLines
+        if (lastRunLines.isEmpty()) {
             Text(
                 text = stringResource(R.string.no_logs),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -464,7 +475,9 @@ private fun LastRunLogContent(state: UiState) {
                 overflow = TextOverflow.Ellipsis,
             )
         } else {
-            state.lastRunLines.takeLast(3).forEach { line ->
+            val startIndex = (lastRunLines.size - 3).coerceAtLeast(0)
+            for (i in startIndex until lastRunLines.size) {
+                val line = lastRunLines[i]
                 Text(
                     text = line.text,
                     color = if (line.header) MaterialTheme.colorScheme.onSurface

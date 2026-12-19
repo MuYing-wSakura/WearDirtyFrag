@@ -4,6 +4,7 @@ import android.content.Context
 import android.system.Os
 import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
@@ -24,7 +25,7 @@ class UiState {
     var rootAuthorizationPending by mutableStateOf(false)
     var failed by mutableStateOf(false)
 
-    var runStep by mutableStateOf(0)
+    var runStep by mutableIntStateOf(0)
 
     var kernelSupport by mutableStateOf(KernelSupport.UNSUPPORTED_KMI)
     val kernelSupported: Boolean
@@ -47,6 +48,7 @@ class UiState {
     var availableLogFileNames by mutableStateOf(listOf<String>())
     var selectedLogFileName by mutableStateOf<String?>(null)
     var selectedLogLines by mutableStateOf(listOf<LogLine>())
+    var selectedLogRawText by mutableStateOf("")
 }
 
 internal fun kernelSupportNow(context: Context): KernelSupport {
