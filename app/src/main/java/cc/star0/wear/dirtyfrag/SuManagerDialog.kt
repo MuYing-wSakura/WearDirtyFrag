@@ -93,10 +93,9 @@ fun SuManagerDialog(
                     icon = { ManagerIcon(entry.icon, Modifier.size(ButtonDefaults.IconSize)) },
                     label = { Text(entry.label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     secondaryLabel = {
-                        Text(
+                        WearMarqueeText(
                             text = entry.packageName,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
                     },
                     transformation = SurfaceTransformation(spec),

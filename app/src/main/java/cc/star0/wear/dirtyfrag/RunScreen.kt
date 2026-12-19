@@ -227,7 +227,10 @@ fun RunLogScreen(
                 // Wait for layout to include the latest log batch before scrolling to the end.
                 val totalItemsCount = snapshotFlow { listState.layoutInfo.totalItemsCount }
                     .first { it >= count + 1 }
-                listState.animateScrollToItem((totalItemsCount - 1).coerceAtLeast(0))
+                listState.animateScrollToItem(
+                    index = (totalItemsCount - 1).coerceAtLeast(0),
+                    scrollOffset = listState.layoutInfo.viewportSize.height / 2,
+                )
             }
         }
     }

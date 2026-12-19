@@ -62,6 +62,8 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SuccessConfirmationDialog
 import androidx.wear.compose.material3.confirmationDialogCurvedText
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -77,6 +79,7 @@ internal class MainUiViewModel : ViewModel() {
     var showRunSuccessDialog by mutableStateOf(false)
     var pendingOpenRunProgress by mutableStateOf(false)
     var pendingReturnHome by mutableStateOf(false)
+    var returnHomeJob: Job? = null
 }
 
 class MainActivity : ComponentActivity() {
@@ -323,7 +326,11 @@ class MainActivity : ComponentActivity() {
     private fun dismissRunSuccess() {
         if (!ui.showRunSuccessDialog) return
         ui.showRunSuccessDialog = false
-        ui.pendingReturnHome = true
+        ui.returnHomeJob?.cancel()
+        ui.returnHomeJob = ui.viewModelScope.launch {
+            delay(RUN_SUCCESS_DISMISS_DELAY_MS)
+            ui.pendingReturnHome = true
+        }
     }
 
     private fun openUrl(url: String): Boolean {
@@ -379,6 +386,8 @@ class MainActivity : ComponentActivity() {
             state.failed = false
             state.rootAuthorizationPending = false
             ui.showRunSuccessDialog = false
+            ui.returnHomeJob?.cancel()
+            ui.returnHomeJob = null
             ui.pendingReturnHome = false
             state.runStep = 0
             state.logLines = listOf(LogLine(LOG_HEADER, true))
@@ -929,6 +938,7 @@ class MainActivity : ComponentActivity() {
         private const val PREF_BOOT_AUTORUN_SUCCESS = "boot_autorun_success"
         private const val PREF_BOOT_AUTORUN_COUNT = "boot_autorun_boot_count"
         private const val LOG_HEADER = "SYSTEM"
+        private const val RUN_SUCCESS_DISMISS_DELAY_MS = 350L
 
         private val LOG_STEP_DOTS_REGEX = Regex("\\d+\\s*([\u2026]|\\.{3})?")
         private val LOG_OFFSET_REGEX = Regex("\\+0x[0-9a-fA-F]+$")

@@ -7,7 +7,11 @@ import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,9 +38,13 @@ fun LogScreen(
     val bodyColor = MaterialTheme.colorScheme.onSurfaceVariant
     val headerStyle = MaterialTheme.typography.labelMedium
     val bodyStyle = MaterialTheme.typography.bodySmall
+    var lastSelectedLogFileName by rememberSaveable { mutableStateOf(selectedLogFileName) }
 
-    LaunchedEffect(selectedLogFileName) {
-        listState.scrollToItem(0)
+    if (selectedLogFileName != lastSelectedLogFileName) {
+        LaunchedEffect(selectedLogFileName) {
+            lastSelectedLogFileName = selectedLogFileName
+            listState.scrollToItem(0)
+        }
     }
 
     WearScreenList(
@@ -64,8 +72,12 @@ fun LogScreen(
                 FilledTonalButton(
                     onClick = {
                         scope.launch {
-                            val lastIndex = (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
-                            listState.animateScrollToItem(lastIndex)
+                            val info = listState.layoutInfo
+                            val lastIndex = (info.totalItemsCount - 1).coerceAtLeast(0)
+                            listState.animateScrollToItem(
+                                index = lastIndex,
+                                scrollOffset = info.viewportSize.height / 2,
+                            )
                         }
                     },
                     enabled = listState.canScrollForward,
