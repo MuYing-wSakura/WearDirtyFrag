@@ -15,19 +15,23 @@
 #define PREFS_PATH "/data/user_de/0/cc.star0.wear.dirtyfrag/shared_prefs/dfroot.xml"
 #define MODULES_DIR "/data/adb/modules"
 
-static int pref_true(const char *buf, const char *key)
+static int pref_bool(const char *buf, const char *key, int default_value)
 {
     char needle[64];
     snprintf(needle, sizeof(needle), "name=\"%s\"", key);
     char *p = strstr(buf, needle);
-    if (!p) return 0;
+    if (!p) return default_value;
     char *tag_end = strchr(p, '>');
+    if (!tag_end) return default_value;
     char *v = strstr(p, "value=\"true\"");
-    return v && tag_end && v < tag_end;
+    if (v && v < tag_end) return 1;
+    v = strstr(p, "value=\"false\"");
+    if (v && v < tag_end) return 0;
+    return default_value;
 }
 
 static int read_prefs(char *su_manager, size_t su_manager_size, int *soft_reboot,
-                      int *disable_modules)
+                      int *disable_modules, int *partitions_ro)
 {
     int fd = open(PREFS_PATH, O_RDONLY);
     if (fd < 0) return -1;
@@ -48,8 +52,9 @@ static int read_prefs(char *su_manager, size_t su_manager_size, int *soft_reboot
     memcpy(su_manager, p, len);
     su_manager[len] = '\0';
 
-    *soft_reboot = pref_true(buf, "soft_reboot");
-    *disable_modules = pref_true(buf, "disable_modules");
+    *soft_reboot = pref_bool(buf, "soft_reboot", 0);
+    *disable_modules = pref_bool(buf, "disable_modules", 0);
+    *partitions_ro = pref_bool(buf, "partitions_read_only", 1);
 
     return 0;
 }
@@ -82,7 +87,6 @@ static int should_ro(const char *name)
     size_t len = strlen(name);
     if (!strcmp(name, "super"))  return 1;
     if (!strcmp(name, "misc"))   return 1;
-    if (!strcmp(name, "steady")) return 1;
     if (len >= 2 && name[len - 2] == '_' &&
         (name[len - 1] == 'a' || name[len - 1] == 'b'))
         return 1;
@@ -199,8 +203,9 @@ int main(void)
 {
     touch("/dev/dfm1");
     char su_manager[256];
-    int soft_reboot, disable_mods;
-    if (read_prefs(su_manager, sizeof(su_manager), &soft_reboot, &disable_mods) != 0) {
+    int soft_reboot, disable_mods, partitions_ro;
+    if (read_prefs(su_manager, sizeof(su_manager), &soft_reboot, &disable_mods,
+                   &partitions_ro) != 0) {
         touch("/dev/dfme0");
         return 1;
     }
@@ -209,9 +214,11 @@ int main(void)
     if (adopt_zygote_env())
         touch("/dev/dfmw0");
 
-    touch("/dev/dfm3");
-    if (set_partitions_ro())
-        touch("/dev/dfmw1");
+    if (partitions_ro) {
+        touch("/dev/dfm3");
+        if (set_partitions_ro())
+            touch("/dev/dfmw1");
+    }
 
     if (disable_mods) {
         touch("/dev/dfm4");

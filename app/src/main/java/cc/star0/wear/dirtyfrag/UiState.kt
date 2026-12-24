@@ -12,6 +12,7 @@ class UiState {
     var autorun by mutableStateOf(false)
     var autoReboot by mutableStateOf(false)
     var modulesEnabled by mutableStateOf(true)
+    var partitionsReadOnly by mutableStateOf(true)
     var hideWarnings by mutableStateOf(false)
     var hasPackageVisibility by mutableStateOf(false)
 

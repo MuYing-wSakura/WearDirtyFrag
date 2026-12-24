@@ -17,6 +17,9 @@
     <string name="ksu_modules">KernelSU Modules</string>
     <string name="modules_enabled">Enabled - modules on next reroot</string>
     <string name="modules_disabled">Disabled - no modules on reroot</string>
+    <string name="partitions_read_only">Read-only partitions</string>
+    <string name="partitions_read_only_enabled">Protects partitions on the next run</string>
+    <string name="partitions_read_only_disabled">Skipped next run; reboot clears read-only</string>
     <string name="last_run_log">Last run log</string>
     <string name="no_logs">No logs yet</string>
 

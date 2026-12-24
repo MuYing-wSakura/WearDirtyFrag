@@ -184,6 +184,11 @@ class MainActivity : ComponentActivity() {
                             persistBootSettings(autoSoftReboot = checked)
                         },
                         onModulesChange = { checked -> applyModuleState(checked) },
+                        onPartitionsReadOnlyChange = { checked ->
+                            state.partitionsReadOnly = checked
+                            deCtx!!.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                                .edit().putBoolean(PREF_PARTITIONS_READ_ONLY, checked).apply()
+                        },
                         onHideWarningsChange = { checked ->
                             state.hideWarnings = checked
                             prefs().edit().putBoolean(PREF_HIDE_WARNINGS, checked).apply()
@@ -706,6 +711,8 @@ class MainActivity : ComponentActivity() {
         }
         state.modulesEnabled = !deCtx!!.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getBoolean("disable_modules", false)
+        state.partitionsReadOnly = deCtx!!.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(PREF_PARTITIONS_READ_ONLY, true)
         state.running = false
         persistBootSettings(autorun = state.autorun, autoSoftReboot = state.autoReboot)
         setBootReceiverEnabled(state.autorun)
@@ -930,6 +937,7 @@ class MainActivity : ComponentActivity() {
         private const val PREFS = "dfroot"
         private const val PREF_SU_MANAGER = "su_manager"
         private const val PREF_HIDE_WARNINGS = "hide_warnings"
+        private const val PREF_PARTITIONS_READ_ONLY = "partitions_read_only"
         private const val PREF_AUTO_SOFT_REBOOT = "auto_soft_reboot"
         private const val PREF_AUTORUN = "autorun"
         private const val PREF_AUTORUN_LEGACY = "autorun_expert_hint"

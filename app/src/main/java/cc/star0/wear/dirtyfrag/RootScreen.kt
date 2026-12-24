@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.DeveloperBoard
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Power
@@ -69,6 +70,7 @@ fun RootScreen(
     onAutorunChange: (Boolean) -> Unit,
     onAutoRebootChange: (Boolean) -> Unit,
     onModulesChange: (Boolean) -> Unit,
+    onPartitionsReadOnlyChange: (Boolean) -> Unit,
     onHideWarningsChange: (Boolean) -> Unit,
     onOpenAbout: () -> Unit,
     pendingReturnHome: Boolean = false,
@@ -165,6 +167,7 @@ fun RootScreen(
                         onAutorunChange = onAutorunChange,
                         onAutoRebootChange = onAutoRebootChange,
                         onModulesChange = onModulesChange,
+                        onPartitionsReadOnlyChange = onPartitionsReadOnlyChange,
                         onHideWarningsChange = onHideWarningsChange,
                         onOpenAbout = onOpenAbout,
                     )
@@ -191,6 +194,7 @@ private fun RootSettingsPage(
     onAutorunChange: (Boolean) -> Unit,
     onAutoRebootChange: (Boolean) -> Unit,
     onModulesChange: (Boolean) -> Unit,
+    onPartitionsReadOnlyChange: (Boolean) -> Unit,
     onHideWarningsChange: (Boolean) -> Unit,
     onOpenAbout: () -> Unit,
 ) {
@@ -269,6 +273,38 @@ private fun RootSettingsPage(
                             else R.string.modules_disabled,
                         ),
                         maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                transformation = SurfaceTransformation(transformationSpec),
+                modifier = buttonListItem(transformationSpec),
+            )
+        }
+        item(key = "partitions-read-only", contentType = "switch-button") {
+            SwitchButton(
+                checked = state.partitionsReadOnly,
+                onCheckedChange = onPartitionsReadOnlyChange,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                    )
+                },
+                label = {
+                    Text(
+                        text = stringResource(R.string.partitions_read_only),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                secondaryLabel = {
+                    Text(
+                        text = stringResource(
+                            if (state.partitionsReadOnly) R.string.partitions_read_only_enabled
+                            else R.string.partitions_read_only_disabled,
+                        ),
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },

@@ -46,6 +46,7 @@ private fun RootScreenPreview() {
                 onAutorunChange = {},
                 onAutoRebootChange = {},
                 onModulesChange = {},
+                onPartitionsReadOnlyChange = {},
                 onHideWarningsChange = {},
                 onOpenAbout = {},
             )

@@ -23,6 +23,11 @@ jobs:
              tests/ko_select_test.c -o /tmp/ko_select_test
           /tmp/ko_select_test
 
+      - name: Test bootstrap preferences and partition rules
+        run: |
+          clang -std=gnu11 -Wall -Wextra -Werror tests/bootstrap_test.c -o /tmp/bootstrap_test
+          /tmp/bootstrap_test
+
   build-lkms:
     name: LKMs / ${{ matrix.kmi }}
     runs-on: ubuntu-latest
