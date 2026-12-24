@@ -17,7 +17,7 @@
     <string name="modules_disabled">已禁用，下次提权时跳过模块</string>
     <string name="partitions_read_only">分区只读保护</string>
     <string name="partitions_read_only_enabled">下次提权时将保护分区设为只读</string>
-    <string name="partitions_read_only_disabled">下次提权跳过；已只读分区需重启恢复</string>
+    <string name="partitions_read_only_disabled">下次提权时不将保护分区设为只读</string>
     <string name="last_run_log">上次运行日志</string>
     <string name="no_logs">暂无日志</string>
 

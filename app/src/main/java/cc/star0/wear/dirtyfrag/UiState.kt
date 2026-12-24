@@ -21,6 +21,7 @@ class UiState {
     var suManagerIcon by mutableStateOf<android.graphics.drawable.Drawable?>(null)
 
     var running by mutableStateOf(false)
+    var refreshingStatus by mutableStateOf(false)
     var rooted by mutableStateOf(false)
     var hookedNoRoot by mutableStateOf(false)
     var rootAuthorizationPending by mutableStateOf(false)

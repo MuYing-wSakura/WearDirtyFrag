@@ -61,6 +61,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun RootScreen(
     state: UiState,
+    onRefreshStatus: () -> Unit,
     onRunConfirmed: () -> Unit,
     onOpenProgress: () -> Unit,
     onOpenManager: () -> Unit,
@@ -108,55 +109,61 @@ fun RootScreen(
         ) { page ->
             AnimatedPage(pageIndex = page, pagerState = pager) {
                 when (page) {
-                    0 -> WearScreenList(
-                        title = stringResource(R.string.home_page),
-                        listState = homeListState,
-                        bottomInset = 20.dp,
-                    ) { transformationSpec ->
-                        item(key = "status-card", contentType = "status-card") {
-                            StatusCard(
-                                state = state,
-                                onRunConfirmed = onRunConfirmed,
-                                onOpenProgress = onOpenProgress,
-                                onOpenManager = onOpenManager,
-                                onPickSuManager = onPickSuManager,
-                                onRequestPackageVisibility = onRequestPackageVisibility,
-                                transformation = SurfaceTransformation(transformationSpec),
-                                modifier = buttonListItem(transformationSpec),
-                            )
-                        }
-                        item(key = "device-info-header", contentType = "section-header") {
-                            HomeSectionHeader(
-                                title = stringResource(R.string.device_info),
-                                spec = transformationSpec,
-                            )
-                        }
-                        item(key = "device-model", contentType = "device-row") {
-                            HomeDeviceRow(
-                                label = stringResource(R.string.device_model),
-                                value = model,
-                                transformation = SurfaceTransformation(transformationSpec),
-                                modifier = cardListItem(transformationSpec),
-                            )
-                        }
-                        item(key = "device-kernel", contentType = "device-row-multiline") {
-                            HomeDeviceRow(
-                                label = stringResource(R.string.device_kernel),
-                                value = kernel,
-                                transformation = SurfaceTransformation(transformationSpec),
-                                modifier = cardListItem(transformationSpec),
-                                icon = Icons.Rounded.DeveloperBoard,
-                                multilineValue = true,
-                            )
-                        }
-                        item(key = "device-android", contentType = "device-row") {
-                            HomeDeviceRow(
-                                label = stringResource(R.string.device_android),
-                                value = androidVersion,
-                                transformation = SurfaceTransformation(transformationSpec),
-                                modifier = cardListItem(transformationSpec),
-                                icon = Icons.Rounded.Android,
-                            )
+                    0 -> WearPullToRefreshBox(
+                        isRefreshing = state.refreshingStatus,
+                        onRefresh = onRefreshStatus,
+                        enabled = !state.running,
+                    ) {
+                        WearScreenList(
+                            title = stringResource(R.string.home_page),
+                            listState = homeListState,
+                            bottomInset = 20.dp,
+                        ) { transformationSpec ->
+                            item(key = "status-card", contentType = "status-card") {
+                                StatusCard(
+                                    state = state,
+                                    onRunConfirmed = onRunConfirmed,
+                                    onOpenProgress = onOpenProgress,
+                                    onOpenManager = onOpenManager,
+                                    onPickSuManager = onPickSuManager,
+                                    onRequestPackageVisibility = onRequestPackageVisibility,
+                                    transformation = SurfaceTransformation(transformationSpec),
+                                    modifier = buttonListItem(transformationSpec),
+                                )
+                            }
+                            item(key = "device-info-header", contentType = "section-header") {
+                                HomeSectionHeader(
+                                    title = stringResource(R.string.device_info),
+                                    spec = transformationSpec,
+                                )
+                            }
+                            item(key = "device-model", contentType = "device-row") {
+                                HomeDeviceRow(
+                                    label = stringResource(R.string.device_model),
+                                    value = model,
+                                    transformation = SurfaceTransformation(transformationSpec),
+                                    modifier = cardListItem(transformationSpec),
+                                )
+                            }
+                            item(key = "device-kernel", contentType = "device-row-multiline") {
+                                HomeDeviceRow(
+                                    label = stringResource(R.string.device_kernel),
+                                    value = kernel,
+                                    transformation = SurfaceTransformation(transformationSpec),
+                                    modifier = cardListItem(transformationSpec),
+                                    icon = Icons.Rounded.DeveloperBoard,
+                                    multilineValue = true,
+                                )
+                            }
+                            item(key = "device-android", contentType = "device-row") {
+                                HomeDeviceRow(
+                                    label = stringResource(R.string.device_android),
+                                    value = androidVersion,
+                                    transformation = SurfaceTransformation(transformationSpec),
+                                    modifier = cardListItem(transformationSpec),
+                                    icon = Icons.Rounded.Android,
+                                )
+                            }
                         }
                     }
                     else -> RootSettingsPage(
