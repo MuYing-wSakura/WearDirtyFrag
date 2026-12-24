@@ -55,6 +55,7 @@ import androidx.wear.compose.material3.PagerScaffoldDefaults
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import kotlinx.coroutines.launch
 
@@ -206,6 +207,7 @@ private fun RootSettingsPage(
     onOpenAbout: () -> Unit,
 ) {
     var showHideWarningsConfirmation by rememberSaveable { mutableStateOf(false) }
+    var showDisablePartitionsReadOnlyConfirmation by rememberSaveable { mutableStateOf(false) }
     val dialogSpec = rememberTransformationSpec()
 
     WearScreenList(
@@ -290,7 +292,10 @@ private fun RootSettingsPage(
         item(key = "partitions-read-only", contentType = "switch-button") {
             SwitchButton(
                 checked = state.partitionsReadOnly,
-                onCheckedChange = onPartitionsReadOnlyChange,
+                onCheckedChange = { checked ->
+                    if (checked) onPartitionsReadOnlyChange(true)
+                    else showDisablePartitionsReadOnlyConfirmation = true
+                },
                 icon = {
                     Icon(
                         imageVector = Icons.Rounded.Lock,
@@ -445,10 +450,41 @@ private fun RootSettingsPage(
         }
     }
 
-    AlertDialog(
-        visible = showHideWarningsConfirmation,
-        onDismissRequest = { showHideWarningsConfirmation = false },
+    SettingsRiskConfirmationDialog(
+        visible = showDisablePartitionsReadOnlyConfirmation,
+        text = stringResource(R.string.partitions_read_only_disable_confirmation),
         transformationSpec = dialogSpec,
+        onConfirm = {
+            showDisablePartitionsReadOnlyConfirmation = false
+            onPartitionsReadOnlyChange(false)
+        },
+        onDismiss = { showDisablePartitionsReadOnlyConfirmation = false },
+    )
+
+    SettingsRiskConfirmationDialog(
+        visible = showHideWarningsConfirmation,
+        text = stringResource(R.string.hide_warnings_confirmation),
+        transformationSpec = dialogSpec,
+        onConfirm = {
+            showHideWarningsConfirmation = false
+            onHideWarningsChange(true)
+        },
+        onDismiss = { showHideWarningsConfirmation = false },
+    )
+}
+
+@Composable
+private fun SettingsRiskConfirmationDialog(
+    visible: Boolean,
+    text: String,
+    transformationSpec: TransformationSpec,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        visible = visible,
+        onDismissRequest = onDismiss,
+        transformationSpec = transformationSpec,
         icon = {
             Icon(
                 imageVector = Icons.Rounded.Warning,
@@ -458,19 +494,12 @@ private fun RootSettingsPage(
             )
         },
         title = { Text(stringResource(R.string.notice_risk_title)) },
-        text = { Text(stringResource(R.string.hide_warnings_confirmation)) },
+        text = { Text(text) },
         confirmButton = {
-            AlertDialogDefaults.ConfirmButton(
-                onClick = {
-                    showHideWarningsConfirmation = false
-                    onHideWarningsChange(true)
-                },
-            )
+            AlertDialogDefaults.ConfirmButton(onClick = onConfirm)
         },
         dismissButton = {
-            AlertDialogDefaults.DismissButton(
-                onClick = { showHideWarningsConfirmation = false },
-            )
+            AlertDialogDefaults.DismissButton(onClick = onDismiss)
         },
     )
 }

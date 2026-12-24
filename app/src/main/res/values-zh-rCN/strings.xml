@@ -18,6 +18,7 @@
     <string name="partitions_read_only">分区只读保护</string>
     <string name="partitions_read_only_enabled">下次提权时将保护分区设为只读</string>
     <string name="partitions_read_only_disabled">下次提权时不将保护分区设为只读</string>
+    <string name="partitions_read_only_disable_confirmation">关闭后，下次提权将不再将保护分区设为只读。修改受保护分区可能导致设备无法启动或损坏，确认关闭吗？</string>
     <string name="last_run_log">上次运行日志</string>
     <string name="no_logs">暂无日志</string>
 
