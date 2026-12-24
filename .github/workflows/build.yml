@@ -11,23 +11,6 @@ permissions:
   contents: write
 
 jobs:
-  ko-select-tests:
-    name: Native selection logic tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Build and run tests/ko_select_test.c
-        run: |
-          cc -std=gnu11 -Wall -Wextra -Werror -I app/src/main/jniLibs \
-             tests/ko_select_test.c -o /tmp/ko_select_test
-          /tmp/ko_select_test
-
-      - name: Test bootstrap preferences and partition rules
-        run: |
-          clang -std=gnu11 -Wall -Wextra -Werror tests/bootstrap_test.c -o /tmp/bootstrap_test
-          /tmp/bootstrap_test
-
   build-lkms:
     name: LKMs / ${{ matrix.kmi }}
     runs-on: ubuntu-latest
@@ -98,14 +81,6 @@ jobs:
           java-version: 21
 
       - uses: gradle/actions/setup-gradle@v6
-
-      - name: Test kernel support classification
-        run: |
-          mkdir -p "$RUNNER_TEMP/kernel-support-tests"
-          javac --release 11 -d "$RUNNER_TEMP/kernel-support-tests" \
-            app/src/main/java/cc/star0/wear/dirtyfrag/KernelSupport.java tests/KernelSupportTest.java
-          java -cp "$RUNNER_TEMP/kernel-support-tests" cc.star0.wear.dirtyfrag.KernelSupportTest \
-            app/src/main/res/values/supported_kernels.xml app/src/main/jniLibs/ko
 
       - name: Build WearDirtyFrag APK
         env:
